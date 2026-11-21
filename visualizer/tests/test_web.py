@@ -12,8 +12,10 @@ def client(tmp_path):
     terrain, settings = make_scenario(16, 20, seed=1)
     scenario = tmp_path / "inputs" / "examples" / "small"
     common.save_scenario(scenario, terrain, settings)
-    run(scenario, tmp_path / "mock_outputs" / "examples" / "small")
-    run(scenario, tmp_path / "outputs" / "examples" / "small")
+    mock = run(scenario, tmp_path / "mock_outputs" / "examples" / "small")
+    common.save_run(
+        tmp_path / "outputs" / "examples" / "small", {"ignition_time_s": mock["ignition_time_s"]}
+    )
     common.save_scenario(tmp_path / "inputs" / "no_run", terrain, settings)
     return create_app(tmp_path).test_client()
 
@@ -48,3 +50,11 @@ def test_serves_viewer_page_and_terrain_colors(client):
     assert client.get("/static/vendor/three.module.min.js").status_code == 200
     types = client.get("/api/runs/mock_outputs/examples/small").get_json()["terrain_types"]
     assert all(t["color"].startswith("#") for t in types.values())
+
+
+def test_burn_durations_come_from_settings_and_terrain(client, tmp_path):
+    terrain, settings = common.load_scenario(tmp_path / "inputs" / "examples" / "small")
+    expected = common.burn_durations(terrain["terrain_type"], settings, common.load_terrain_table())
+    for run_id in ["outputs/examples/small", "mock_outputs/examples/small"]:
+        data = client.get(f"/api/runs/{run_id}").get_json()
+        np.testing.assert_allclose(data["arrays"]["burn_duration_s"], expected.ravel())

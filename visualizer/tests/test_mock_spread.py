@@ -71,14 +71,9 @@ def test_max_duration_limits_spread():
     assert times[times != NEVER].max() <= 120
 
 
-def test_outputs_follow_terrain_table():
-    terrain = flat_grass()
-    terrain["terrain_type"][:, 15:] = common.FIRE_PRONE_CONIFERS
-    out = run_mock_spread(terrain, settings([[10, 10]], max_duration_s=600))
-    table = common.load_terrain_table()
-
-    assert out["burn_duration_s"][0, 0] == table[common.GRASSLAND]["burn_duration_s"]
-    assert out["burn_duration_s"][0, 20] == table[common.FIRE_PRONE_CONIFERS]["burn_duration_s"]
+def test_unreached_cells_have_no_rate_or_intensity():
+    out = run_mock_spread(flat_grass(), settings([[10, 10]], max_duration_s=600))
+    assert "burn_duration_s" not in out
     never = out["ignition_time_s"] == NEVER
     assert never.any()
     assert np.all(np.isnan(out["spread_rate_m_min"][never]))

@@ -34,7 +34,9 @@ def load_for_browser(root, run_id):
     metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
 
     rows, cols = terrain["terrain_type"].shape
+    table = common.load_terrain_table()
     arrays = {k: v for k, v in terrain.items() if k != "cell_size_m"} | ignition
+    arrays["burn_duration_s"] = common.burn_durations(terrain["terrain_type"], settings, table)
     return {
         "run": run_id,
         "model": metadata.get("model", "unknown"),
@@ -43,7 +45,7 @@ def load_for_browser(root, run_id):
         "cell_size_m": terrain["cell_size_m"],
         "ignition_points": settings["ignition_points"],
         "never_ignited": common.NEVER_IGNITED,
-        "terrain_types": common.load_terrain_table(),
+        "terrain_types": table,
         "arrays": {k: to_list(v) for k, v in arrays.items()},
     }
 

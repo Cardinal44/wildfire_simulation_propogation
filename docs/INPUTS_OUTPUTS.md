@@ -42,7 +42,7 @@ Water cells have terrain ID 6 (non-vegetated), so to the solver they behave like
 | `max_duration_s` | Hard stop, s | solver |
 | `seed` | Random seed (non-negative integer); same seed + same inputs = same fire | solver |
 | `cell_size_m` | Cell width, m | solver, visualizer |
-| `burn_duration_s` | How long each ignited cell is shown burning, s | visualizer only |
+| `burn_duration_s` | Base time each ignited cell is shown burning, s. The visualizer multiplies it by the cell's terrain `burn_factor` in `visualizer/config/terrain_types.json` (for example grassland 0.4, conifers 2.0) | visualizer only |
 
 ### Terrain IDs
 
@@ -67,7 +67,7 @@ The model parameters (PROPAGATOR Table 1 spread probabilities, nominal spread sp
 
 ## How the visualizer uses the outputs
 
-The visualizer draws the terrain from the input grids. For each frame time `t`, it works out each cell's state from `ignition_time_s.csv` and the `burn_duration_s` setting:
+The visualizer draws the terrain from the input grids. For each frame time `t`, it works out each cell's state from `ignition_time_s.csv` and the cell's burn duration (`burn_duration_s` × its terrain `burn_factor`):
 
 | Condition | State |
 |---|---|

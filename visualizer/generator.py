@@ -148,7 +148,7 @@ def make_scenario(
 def make_settings(ignition_points, seed=0):
     return {
         "ignition_points": ignition_points,
-        "timestep_s": 60.0,
+        "timestep_s": 1.0,
         "max_duration_s": 6 * 3600.0,
         "seed": seed,
         "burn_duration_s": 600.0,

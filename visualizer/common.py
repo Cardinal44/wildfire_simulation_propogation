@@ -25,7 +25,6 @@ TERRAIN_DTYPES = {
 }
 IGNITION_DTYPES = {
     "ignition_time_s": np.float32,
-    "burn_duration_s": np.float32,
     "spread_rate_m_min": np.float32,
     "intensity_kw_m": np.float32,
 }
@@ -46,6 +45,10 @@ def load_terrain_table(path=TERRAIN_TABLE):
 def per_terrain(terrain_type, table, key):
     lookup = np.array([table[i][key] for i in range(NON_VEGETATED + 1)], dtype=np.float32)
     return lookup[terrain_type]
+
+
+def burn_durations(terrain_type, settings, table):
+    return settings["burn_duration_s"] * per_terrain(terrain_type, table, "burn_factor")
 
 
 def cell_states(ignition_time_s, burn_duration_s, t):

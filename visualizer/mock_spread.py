@@ -69,7 +69,6 @@ def run_mock_spread(terrain, settings, table=None):
     fuel_load = common.per_terrain(terrain_type, table, "fuel_load_kg_m2")
     return {
         "ignition_time_s": np.where(ignited, time, common.NEVER_IGNITED),
-        "burn_duration_s": common.per_terrain(terrain_type, table, "burn_duration_s"),
         "spread_rate_m_min": rate_in,
         "intensity_kw_m": HEAT_CONTENT_KJ_KG * fuel_load * rate_in / 60,
     }

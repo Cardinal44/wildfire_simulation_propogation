@@ -53,11 +53,18 @@ def test_scenario_roundtrip(tmp_path, terrain, settings):
 
 def test_run_roundtrip(tmp_path):
     times = np.array([[0.0, 60.0], [NEVER_IGNITED, 120.0]])
-    common.save_run(tmp_path, {"ignition_time_s": times, "burn_duration_s": np.ones((2, 2))})
+    common.save_run(tmp_path, {"ignition_time_s": times})
     loaded = common.load_run(tmp_path)
     np.testing.assert_array_equal(loaded["ignition_time_s"], times)
     assert loaded["ignition_time_s"].dtype == np.float32
     assert "intensity_kw_m" not in loaded
+
+
+def test_burn_durations_scale_setting_by_terrain_factor(terrain, settings):
+    table = common.load_terrain_table()
+    durations = common.burn_durations(terrain["terrain_type"], settings, table)
+    assert durations[0, 0] == settings["burn_duration_s"] * table[common.GRASSLAND]["burn_factor"]
+    assert durations[0, 4] == 0
 
 
 @pytest.mark.parametrize(
