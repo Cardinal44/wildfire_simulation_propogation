@@ -5,8 +5,8 @@
     "rows": 128,
     "cols": 128
   },
-  "cell_size_m": 30.0,
-  "end_time_s": 17518.925566429658,
+  "cell_size_m": 20.0,
+  "end_time_s": 12634.91064374521,
   "never_ignited": -1.0,
   "settings": {
     "ignition_points": [

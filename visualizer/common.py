@@ -25,8 +25,6 @@ TERRAIN_DTYPES = {
 }
 IGNITION_DTYPES = {
     "ignition_time_s": np.float32,
-    "spread_rate_m_min": np.float32,
-    "intensity_kw_m": np.float32,
 }
 
 

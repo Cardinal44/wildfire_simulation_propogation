@@ -72,8 +72,7 @@ const terrainFragment = `
     if (fire.r >= 0.0 && uTime >= fire.r) {
       float phase = (uTime - fire.r) / max(fire.g, 1.0);
       if (phase < 1.0) {
-        float tri = 1.0 - abs(2.0 * phase - 1.0);
-        float strength = fire.b >= 0.0 ? fire.b * (0.55 + 0.45 * tri) : tri;
+        float strength = 1.0 - abs(2.0 * phase - 1.0);
         color = ramp(strength) * (0.85 + 0.15 * light);
       } else {
         color = uCharred * light;
@@ -111,19 +110,12 @@ function fireColor(strength, target) {
   return target.lerpColors(new THREE.Color(FIRE_RAMP[i]), new THREE.Color(FIRE_RAMP[i + 1]), f);
 }
 
-function percentile(values, p) {
-  const sorted = values.filter((v) => v !== null && v > 0).sort((a, b) => a - b);
-  return sorted.length ? sorted[Math.floor((sorted.length - 1) * p)] : 0;
-}
-
 function buildRun(data) {
   const { rows, cols, arrays } = data;
   const n = rows * cols;
   const elevation = Float32Array.from(arrays.elevation_m);
   const ignition = Float32Array.from(arrays.ignition_time_s);
   const duration = Float32Array.from(arrays.burn_duration_s);
-  const intensity = arrays.intensity_kw_m ?? null;
-  const intensityMax = intensity ? percentile(intensity, 0.99) : 0;
 
   const geometry = new THREE.BufferGeometry();
   const uv = new Float32Array(n * 2);
@@ -158,9 +150,7 @@ function buildRun(data) {
   const fire = new Float32Array(n * 4);
   let endTime = 0;
   for (let k = 0; k < n; k++) {
-    const v = intensity?.[k];
-    const level = v == null || intensityMax === 0 ? -1 : Math.min(Math.log1p(v) / Math.log1p(intensityMax), 1);
-    fire.set([ignition[k], duration[k], level, 0], k * 4);
+    fire.set([ignition[k], duration[k], 0, 0], k * 4);
     if (ignition[k] >= 0) endTime = Math.max(endTime, ignition[k] + duration[k]);
   }
 
@@ -226,7 +216,7 @@ function buildRun(data) {
   scene.add(terrain, outline, flames, wind);
   return {
     data, rows, cols, elevation, ignition, duration, fire, terrain, outline, flames, wind,
-    endTime, contour, intensityMax, hasIntensity: intensityMax > 0,
+    endTime, contour,
   };
 }
 
@@ -357,9 +347,7 @@ function updateFire(seconds) {
   for (let b = 0; b < burning.length; b += step) {
     const k = burning[b];
     const phase = (state.time - run.ignition[k]) / Math.max(run.duration[k], 1);
-    const tri = 1 - Math.abs(2 * phase - 1);
-    const level = run.fire[k * 4 + 2];
-    const strength = level >= 0 ? level * (0.55 + 0.45 * tri) : tri;
+    const strength = 1 - Math.abs(2 * phase - 1);
     const flicker = 0.8 + 0.25 * Math.sin(seconds * 10 + k * 1.7);
     const i = Math.floor(k / run.cols);
     const j = k % run.cols;
@@ -401,32 +389,7 @@ function resetView() {
 }
 
 function showRunInfo(data, run) {
-  const mock = data.model.toLowerCase().includes("mock");
-  const name = data.run.split("/").pop().replaceAll("_", " ").toUpperCase();
-  $("scenario").textContent = `${mock ? "SYNTHETIC TEST SCENARIO" : "PROPAGATOR RUN"}  /  ${name}`;
-  $("footer-info").textContent =
-    (mock ? "MOCK SPREAD, NOT PROPAGATOR  ·  " : "") +
-    `${data.cell_size_m} m GRID  ·  ` +
-    (run.contour ? `CONTOURS ${run.contour} m  ·  ` : "") +
-    "WIND IN km/h";
   $("end-time").textContent = formatTime(run.endTime);
-
-  $("ramp").style.background = `linear-gradient(to top, ${FIRE_RAMP.map(
-    (c, i) => `${c} ${FIRE_STOPS[i] * 100}%`,
-  ).join(", ")})`;
-  if (run.hasIntensity) {
-    $("intensity-unit").textContent = "kW / m";
-    $("high-label").textContent = "VERY HIGH";
-    $("low-label").textContent = "LOW";
-    $("intensity-max").textContent = Math.round(run.intensityMax).toLocaleString();
-    $("intensity-min").textContent = "0";
-  } else {
-    $("intensity-unit").textContent = "Not provided; colour follows burn phase";
-    $("high-label").textContent = "MID-BURN";
-    $("low-label").textContent = "IGNITION / BURNOUT";
-    $("intensity-max").textContent = "";
-    $("intensity-min").textContent = "";
-  }
 
   const entries = [
     ...Object.values(data.terrain_types).map((t) => [t.color, t.name]),

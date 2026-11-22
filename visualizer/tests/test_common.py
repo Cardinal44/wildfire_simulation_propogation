@@ -57,7 +57,6 @@ def test_run_roundtrip(tmp_path):
     loaded = common.load_run(tmp_path)
     np.testing.assert_array_equal(loaded["ignition_time_s"], times)
     assert loaded["ignition_time_s"].dtype == np.float32
-    assert "intensity_kw_m" not in loaded
 
 
 def test_burn_durations_scale_setting_by_terrain_factor(terrain, settings):

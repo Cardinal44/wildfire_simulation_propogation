@@ -33,9 +33,6 @@ def test_returns_run_data(client):
     assert "NOT PROPAGATOR" in data["model"]
     for name in list(common.TERRAIN_DTYPES) + list(common.IGNITION_DTYPES):
         assert len(data["arrays"][name]) == 16 * 20
-    times = np.array(data["arrays"]["ignition_time_s"])
-    rates = data["arrays"]["spread_rate_m_min"]
-    assert all(rates[i] is None for i in np.flatnonzero(times == common.NEVER_IGNITED))
 
 
 @pytest.mark.parametrize(

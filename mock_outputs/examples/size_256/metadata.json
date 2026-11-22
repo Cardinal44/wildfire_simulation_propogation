@@ -5,14 +5,14 @@
     "rows": 256,
     "cols": 256
   },
-  "cell_size_m": 30.0,
-  "end_time_s": 14724.450814345339,
+  "cell_size_m": 20.0,
+  "end_time_s": 9637.820904898126,
   "never_ignited": -1.0,
   "settings": {
     "ignition_points": [
       [
         42,
-        132
+        156
       ]
     ],
     "timestep_s": 1.0,

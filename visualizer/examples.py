@@ -16,7 +16,7 @@ def flat_grass(n=CASE_SIZE):
         "wind_speed_kmh": np.zeros(shape),
         "wind_from_deg": np.zeros(shape),
         "water_mask": np.zeros(shape, dtype=bool),
-        "cell_size_m": 30.0,
+        "cell_size_m": 20.0,
     }
 
 
@@ -34,7 +34,7 @@ def vegetation_patches(n=CASE_SIZE):
 def steep_terrain(n=CASE_SIZE):
     terrain = flat_grass(n)
     r, c = np.mgrid[0:n, 0:n]
-    terrain["elevation_m"] = 800 * np.exp(-(((r - n / 2) ** 2 + (c - n / 2) ** 2) / (n / 4) ** 2))
+    terrain["elevation_m"] = 500 * np.exp(-(((r - n / 2) ** 2 + (c - n / 2) ** 2) / (n / 4) ** 2))
     terrain["terrain_type"][:] = common.SHRUBS
     return terrain, make_settings([[n - 5, n // 2]])
 

@@ -71,14 +71,9 @@ def test_max_duration_limits_spread():
     assert times[times != NEVER].max() <= 120
 
 
-def test_unreached_cells_have_no_rate_or_intensity():
-    out = run_mock_spread(flat_grass(), settings([[10, 10]], max_duration_s=600))
-    assert "burn_duration_s" not in out
-    never = out["ignition_time_s"] == NEVER
-    assert never.any()
-    assert np.all(np.isnan(out["spread_rate_m_min"][never]))
-    assert np.all(np.isnan(out["intensity_kw_m"][never]))
-    assert np.all(out["intensity_kw_m"][~never] > 0)
+def test_mock_outputs_only_ignition_times():
+    out = run_mock_spread(flat_grass(), settings([[10, 10]]))
+    assert set(out) == {"ignition_time_s"}
 
 
 def test_run_writes_ignition_and_mock_metadata(tmp_path):
