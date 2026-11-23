@@ -82,6 +82,6 @@ def test_run_writes_ignition_and_mock_metadata(tmp_path):
     run(tmp_path / "scenario", tmp_path / "run")
 
     loaded = common.load_run(tmp_path / "run")
-    assert set(loaded) == set(common.IGNITION_DTYPES)
+    assert set(loaded) == {"ignition_time_s"}
     metadata = json.loads((tmp_path / "run" / "metadata.json").read_text())
     assert "NOT PROPAGATOR" in metadata["model"]

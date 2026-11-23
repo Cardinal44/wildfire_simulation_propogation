@@ -1,0 +1,25 @@
+{
+  "model": "PROPAGATOR (C++ serial solver)",
+  "solver": "serial",
+  "scenario": "steep_terrain",
+  "grid": { "rows": 128, "cols": 128 },
+  "cell_size_m": 20,
+  "end_time_s": 2849,
+  "never_ignited": -1,
+  "run": {
+    "wall_time_s": 0.0414623,
+    "steps": 2850,
+    "min_travel_time_s": 1.16449831317218,
+    "short_crossings": 736,
+    "hit_max_duration": false,
+    "cells_ignited": 14314,
+    "spread_attempts": 61011,
+    "successful_spreads": 18122
+  },
+  "settings": {
+    "ignition_points": [[123, 64]],
+    "timestep_s": 1,
+    "max_duration_s": 21600,
+    "seed": 0
+  }
+}

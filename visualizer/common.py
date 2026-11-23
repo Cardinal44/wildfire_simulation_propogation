@@ -25,6 +25,7 @@ TERRAIN_DTYPES = {
 }
 IGNITION_DTYPES = {
     "ignition_time_s": np.float32,
+    "burn_probability": np.float32,
 }
 
 

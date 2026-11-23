@@ -13,7 +13,9 @@
   <header id="header">
     <div class="brand"><span class="title">WILDFIRE</span></div>
     <div class="controls">
-      <label>RUN <select id="run"></select></label>
+      <label>SCENARIO <select id="scenario"></select></label>
+      <label>OUTPUT <span id="sources" class="sources"></span></label>
+      <label>RUN <span id="modes" class="sources"></span></label>
       <label>HEIGHT <input id="exaggeration" type="range" min="0.5" max="5" step="0.5" value="1">
         <span id="exaggeration-value"></span></label>
       <button id="reset-view">Reset view</button>
@@ -32,9 +34,6 @@
     <div class="caption">ACTIVELY BURNING CELLS</div>
     <div id="reached" class="medium">0 / 0</div>
     <div class="caption">CELLS REACHED BY FIRE</div>
-    <hr>
-    <div class="wind-title">Wind field</div>
-    <div id="wind-info" class="note">Sparse regional vectors</div>
   </aside>
 
   <aside id="landcover" class="card">

@@ -1,0 +1,83 @@
+import argparse
+import json
+import shutil
+import subprocess
+import tempfile
+import warnings
+from pathlib import Path
+
+import numpy as np
+
+from . import common
+from .generator import REPO_ROOT
+
+DEFAULT_SOLVER = REPO_ROOT / "solver" / "build" / "wildfire_solver"
+
+
+def combine(times):
+    burned = times >= 0
+    probability = burned.mean(axis=0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        median = np.nanmedian(np.where(burned, times, np.nan), axis=0)
+    arrival = np.where(probability >= 0.5, median, common.NEVER_IGNITED)
+    return {"ignition_time_s": arrival, "burn_probability": probability}
+
+
+def run_ensemble(solver, scenario, output, runs, source):
+    scenario, output = Path(scenario), Path(output)
+    settings = json.loads((scenario / "settings.json").read_text())
+    times = []
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / "scenario"
+        shutil.copytree(scenario, work)
+        for i in range(runs):
+            seeded = {**settings, "seed": settings["seed"] + i}
+            (work / "settings.json").write_text(json.dumps(seeded))
+            done = subprocess.run(
+                [str(solver), str(work), str(Path(tmp) / "run")], capture_output=True, text=True
+            )
+            if done.returncode != 0:
+                raise RuntimeError(f"{scenario.name} seed {seeded['seed']}: {done.stderr.strip()}")
+            times.append(common.load_run(Path(tmp) / "run")["ignition_time_s"])
+
+    result = combine(np.stack(times))
+    common.save_run(output, result)
+    arrival = result["ignition_time_s"]
+    metadata = {
+        "model": f"PROPAGATOR ensemble ({source}, {runs} runs)",
+        "scenario": scenario.name,
+        "runs": runs,
+        "seeds": [settings["seed"], settings["seed"] + runs - 1],
+        "grid": {"rows": arrival.shape[0], "cols": arrival.shape[1]},
+        "cell_size_m": settings["cell_size_m"],
+        "end_time_s": float(arrival.max()),
+        "never_ignited": common.NEVER_IGNITED,
+        "settings": settings,
+    }
+    (output / "metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Run the solver over many seeds and combine.")
+    parser.add_argument("scenarios", nargs="*", help="scenario folders; default inputs/examples/*")
+    parser.add_argument("--solver", type=Path, default=DEFAULT_SOLVER)
+    parser.add_argument("--source", choices=["serial", "parallel"], default="serial")
+    parser.add_argument("--runs", type=int, default=50)
+    args = parser.parse_args()
+
+    scenarios = [Path(s) for s in args.scenarios] or sorted(
+        p.parent for p in (REPO_ROOT / "inputs" / "examples").glob("*/settings.json")
+    )
+    for scenario in scenarios:
+        output = REPO_ROOT / "outputs" / f"{args.source}_ensemble" / "examples" / scenario.name
+        result = run_ensemble(args.solver, scenario, output, args.runs, args.source)
+        burned = int(np.sum(result["ignition_time_s"] >= 0))
+        print(
+            f"{scenario.name}: {args.runs} runs, {burned} cells burn in at least half -> {output}"
+        )
+
+
+if __name__ == "__main__":
+    main()

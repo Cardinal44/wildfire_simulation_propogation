@@ -1,0 +1,25 @@
+{
+  "model": "PROPAGATOR (C++ serial solver)",
+  "solver": "serial",
+  "scenario": "size_128",
+  "grid": { "rows": 128, "cols": 128 },
+  "cell_size_m": 20,
+  "end_time_s": 1847,
+  "never_ignited": -1,
+  "run": {
+    "wall_time_s": 0.0056883,
+    "steps": 1848,
+    "min_travel_time_s": 1.347385414294,
+    "short_crossings": 46,
+    "hit_max_duration": false,
+    "cells_ignited": 1886,
+    "spread_attempts": 7921,
+    "successful_spreads": 2447
+  },
+  "settings": {
+    "ignition_points": [[91, 116]],
+    "timestep_s": 1,
+    "max_duration_s": 21600,
+    "seed": 0
+  }
+}

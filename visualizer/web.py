@@ -8,17 +8,22 @@ from flask import Flask, abort, jsonify
 from . import common
 from .generator import REPO_ROOT
 
-OUTPUT_DIRS = ("outputs", "mock_outputs")
+SOURCES = ("serial", "parallel", "mocks", "serial_ensemble", "parallel_ensemble")
 
 
-def find_runs(root):
-    runs = []
+def run_folder(root, source, name):
+    return root / "outputs" / source / name
+
+
+def find_scenarios(root):
+    scenarios = []
     for terrain in sorted((root / "inputs").rglob("terrain_type.csv")):
         name = terrain.parent.relative_to(root / "inputs").as_posix()
-        for output_dir in OUTPUT_DIRS:
-            if (root / output_dir / name / "ignition_time_s.csv").exists():
-                runs.append(f"{output_dir}/{name}")
-    return runs
+        sources = [
+            s for s in SOURCES if (run_folder(root, s, name) / "ignition_time_s.csv").exists()
+        ]
+        scenarios.append({"name": name, "sources": sources})
+    return scenarios
 
 
 def to_list(arr):
@@ -26,20 +31,26 @@ def to_list(arr):
     return [None if math.isnan(v) else v for v in values]
 
 
-def load_for_browser(root, run_id):
-    output_dir, name = run_id.split("/", 1)
+def load_for_browser(root, name, source):
     terrain, settings = common.load_scenario(root / "inputs" / name)
-    ignition = common.load_run(root / output_dir / name)
-    metadata_path = root / output_dir / name / "metadata.json"
-    metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
+    folder = run_folder(root, source, name)
+    has_run = (folder / "ignition_time_s.csv").exists()
+    if has_run:
+        ignition = common.load_run(folder)
+    else:
+        ignition = {"ignition_time_s": np.full(terrain["terrain_type"].shape, common.NEVER_IGNITED)}
 
     rows, cols = terrain["terrain_type"].shape
     table = common.load_terrain_table()
     arrays = {k: v for k, v in terrain.items() if k != "cell_size_m"} | ignition
     arrays["burn_duration_s"] = common.burn_durations(terrain["terrain_type"], settings, table)
+    metadata_path = folder / "metadata.json"
+    metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
     return {
-        "run": run_id,
-        "model": metadata.get("model", "unknown"),
+        "scenario": name,
+        "source": source,
+        "has_run": has_run,
+        "model": metadata.get("model"),
         "rows": rows,
         "cols": cols,
         "cell_size_m": terrain["cell_size_m"],
@@ -57,15 +68,15 @@ def create_app(root=REPO_ROOT):
     def index():
         return app.send_static_file("index.html")
 
-    @app.get("/api/runs")
-    def runs():
-        return jsonify(find_runs(root))
+    @app.get("/api/scenarios")
+    def scenarios():
+        return jsonify({"sources": SOURCES, "scenarios": find_scenarios(root)})
 
-    @app.get("/api/runs/<path:run_id>")
-    def run(run_id):
-        if run_id not in find_runs(root):
+    @app.get("/api/scenarios/<source>/<path:name>")
+    def scenario(source, name):
+        if source not in SOURCES or name not in [s["name"] for s in find_scenarios(root)]:
             abort(404)
-        return jsonify(load_for_browser(root, run_id))
+        return jsonify(load_for_browser(root, name, source))
 
     return app
 

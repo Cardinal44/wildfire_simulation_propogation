@@ -35,7 +35,6 @@ body {
 
 .label { color: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
 .caption { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 0.04em; }
-.note { color: var(--muted); font-size: 11px; }
 
 #header {
   position: fixed;
@@ -46,18 +45,23 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 0 32px;
+  gap: 16px;
+  padding: 0 24px;
 }
 
 .brand .title { font-size: 29px; font-weight: 800; letter-spacing: -0.01em; }
 
-.controls { display: flex; align-items: center; gap: 16px; color: var(--muted); font-size: 11px; font-weight: 700; }
+.controls { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 11px; font-weight: 700; }
 .controls label { display: flex; align-items: center; gap: 8px; }
 .controls select { max-width: 260px; }
+.sources { display: flex; border: 1px solid #2f4650; border-radius: 5px; overflow: hidden; }
+.sources label { padding: 4px 10px; color: var(--text); font-size: 12px; cursor: pointer; }
+.sources input { display: none; }
+.sources label:has(input:checked) { background: #2a3f4a; color: var(--accent); }
+.sources label:has(input:disabled) { opacity: 0.35; cursor: default; }
 
-.sim-time { min-width: 220px; }
-#clock { font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sim-time { flex: none; }
+#clock { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
 
 .card {
   position: fixed;
@@ -71,7 +75,6 @@ body {
 #stats hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
 #stats .big { font-size: 37px; font-weight: 800; color: #fde0a2; margin-top: 12px; }
 #stats .medium { font-size: 22px; font-weight: 800; margin-top: 18px; }
-.wind-title { color: #b0dadc; font-weight: 700; }
 
 #landcover { left: 28px; bottom: calc(var(--footer-h) + 28px); width: 290px; }
 #legend {

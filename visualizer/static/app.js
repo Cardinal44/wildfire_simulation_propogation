@@ -242,8 +242,6 @@ function buildWind(run) {
   const lift = size * 0.05;
   const scale = state.exaggeration / data.cell_size_m;
   const vertices = [];
-  let total = 0;
-  let arrows = 0;
 
   const point = (r, c) => [c - cols / 2, heightAt(run, r, c) * scale + lift, r - rows / 2];
 
@@ -266,8 +264,6 @@ function buildWind(run) {
       north /= count;
       const kmh = Math.hypot(east, north);
       if (kmh < 1) continue;
-      total += kmh;
-      arrows++;
 
       const dc = east / kmh;
       const dr = -north / kmh;
@@ -301,9 +297,6 @@ function buildWind(run) {
   run.wind.geometry.dispose();
   run.wind.geometry = new THREE.BufferGeometry();
   run.wind.geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
-  $("wind-info").textContent = arrows
-    ? `Sparse regional vectors · mean ${(total / arrows).toFixed(0)} km/h`
-    : "No wind";
 }
 
 function applyExaggeration() {
@@ -400,8 +393,27 @@ function showRunInfo(data, run) {
     .join("");
 }
 
-async function loadRun(id, startTime = 0) {
-  const data = await (await fetch(`/api/runs/${id}`)).json();
+function prettyName(name) {
+  return name.split("/").pop().replaceAll("_", " ").replace(/\b0+(\d)/g, "$1");
+}
+
+function checked(group) {
+  return document.querySelector(`input[name="${group}"]:checked`).value;
+}
+
+function folderFor(source) {
+  return checked("mode") === "ensemble" ? `${source}_ensemble` : source;
+}
+
+function showSources(scenario) {
+  for (const input of document.querySelectorAll('input[name="source"]')) {
+    input.disabled = !scenario.sources.includes(folderFor(input.value));
+  }
+}
+
+async function loadRun(startTime = 0) {
+  const name = $("scenario").value;
+  const data = await (await fetch(`/api/scenarios/${folderFor(checked("source"))}/${name}`)).json();
   if (state.run) {
     const old = state.run;
     scene.remove(old.terrain, old.outline, old.flames, old.wind);
@@ -442,7 +454,6 @@ function animate() {
   requestAnimationFrame(animate);
 }
 
-$("run").addEventListener("change", (e) => loadRun(e.target.value));
 $("time").addEventListener("input", (e) => setTime(Number(e.target.value)));
 $("play").addEventListener("click", () => {
   if (state.time >= state.run.endTime) setTime(0);
@@ -456,10 +467,38 @@ $("reset-view").addEventListener("click", resetView);
 window.addEventListener("resize", resize);
 
 const params = new URLSearchParams(window.location.search);
-const runs = await (await fetch("/api/runs")).json();
-$("run").innerHTML = runs.map((r) => `<option value="${r}">${r}</option>`).join("");
-const initial = runs.includes(params.get("run")) ? params.get("run") : runs[0];
-$("run").value = initial;
+const { sources, scenarios } = await (await fetch("/api/scenarios")).json();
+const byName = Object.fromEntries(scenarios.map((s) => [s.name, s]));
+
+$("scenario").innerHTML = scenarios
+  .map((s) => `<option value="${s.name}">${prettyName(s.name)}</option>`)
+  .join("");
+const outputs = sources.filter((s) => !s.endsWith("_ensemble"));
+const radios = (group, values) =>
+  values.map((v) => `<label><input type="radio" name="${group}" value="${v}">${v}</label>`).join("");
+$("sources").innerHTML = radios("source", outputs);
+$("modes").innerHTML = radios("mode", ["single", "ensemble"]);
+
+const initial = byName[params.get("scenario")] ?? scenarios[0];
+const source = outputs.includes(params.get("source"))
+  ? params.get("source")
+  : (initial.sources.find((s) => outputs.includes(s)) ?? outputs[0]);
+const mode = params.get("mode") === "ensemble" ? "ensemble" : "single";
+$("scenario").value = initial.name;
+document.querySelector(`input[name="source"][value="${source}"]`).checked = true;
+document.querySelector(`input[name="mode"][value="${mode}"]`).checked = true;
+showSources(initial);
+
+$("scenario").addEventListener("change", (e) => {
+  showSources(byName[e.target.value]);
+  loadRun();
+});
+$("sources").addEventListener("change", () => loadRun());
+$("modes").addEventListener("change", () => {
+  showSources(byName[$("scenario").value]);
+  loadRun();
+});
+
 resize();
-await loadRun(initial, Number(params.get("t") ?? 0));
+await loadRun(Number(params.get("t") ?? 0));
 animate();
