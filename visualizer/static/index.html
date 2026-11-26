@@ -16,8 +16,7 @@
       <label>SCENARIO <select id="scenario"></select></label>
       <label>OUTPUT <span id="sources" class="sources"></span></label>
       <label>RUN <span id="modes" class="sources"></span></label>
-      <label>HEIGHT <input id="exaggeration" type="range" min="0.5" max="5" step="0.5" value="1">
-        <span id="exaggeration-value"></span></label>
+      <label>VIEW <span id="views" class="sources"></span></label>
       <button id="reset-view">Reset view</button>
     </div>
     <div class="sim-time">
@@ -28,16 +27,23 @@
 
   <canvas id="view"></canvas>
 
-  <aside id="stats" class="card">
-    <div class="label">FIRE ACTIVITY</div>
-    <div id="burning" class="big">0</div>
-    <div class="caption">ACTIVELY BURNING CELLS</div>
-    <div id="reached" class="medium">0 / 0</div>
-    <div class="caption">CELLS REACHED BY FIRE</div>
-  </aside>
+  <div id="sidebar">
+    <aside id="stats" class="card">
+      <div class="label">FIRE ACTIVITY</div>
+      <div id="burning" class="big">0</div>
+      <div class="caption">ACTIVELY BURNING CELLS</div>
+      <div id="reached" class="medium">0 / 0</div>
+      <div class="caption">CELLS REACHED BY FIRE</div>
+    </aside>
+
+    <aside id="ground" class="card">
+      <div class="label">GROUND COLOUR</div>
+      <div id="color-modes" class="mode-list"></div>
+    </aside>
+  </div>
 
   <aside id="landcover" class="card">
-    <div class="label">LAND COVER</div>
+    <div id="legend-title" class="label">LAND COVER</div>
     <div id="legend"></div>
   </aside>
 

@@ -7,10 +7,29 @@ const FIRE_RAMP = ["#862f2b", "#dd4a2c", "#f7822e", "#ffc757", "#fff6b7"];
 const FIRE_STOPS = [0, 0.14, 0.38, 0.67, 1];
 const WIND_COLOR = "#6be0f0";
 const MAX_FLAMES = 4000;
+const DATA_RAMP = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"];
+const LEGEND_TICKS = 5;
+const NOT_REACHED = "#2b3a44";
+const NON_VEGETATED = 6;
+const COLOR_MODES = {
+  vegetation: "Vegetation",
+  elevation: "Elevation",
+  arrival: "Arrival time",
+  probability: "Burn probability",
+};
 
 const $ = (id) => document.getElementById(id);
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const unit = (hex) => new THREE.Vector3(...rgb(hex).map((v) => v / 255));
+const DATA_STOPS = DATA_RAMP.map(rgb);
+
+function rampColor(x) {
+  const t = Math.min(Math.max(x, 0), 1) * (DATA_STOPS.length - 1);
+  const i = Math.min(Math.floor(t), DATA_STOPS.length - 2);
+  return DATA_STOPS[i].map((v, c) => Math.round(v + (DATA_STOPS[i + 1][c] - v) * (t - i)));
+}
+
+const dataColor = rampColor;
 
 const canvas = $("view");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -22,18 +41,28 @@ const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.48;
 
-const state = { run: null, time: 0, playing: false, exaggeration: 1 };
+const state = {
+  run: null,
+  time: 0,
+  playing: false,
+  colorMode: "vegetation",
+  view: "3D",
+};
+
+function heightScale() {
+  return state.view === "map" ? 0 : 1 / state.run.data.cell_size_m;
+}
 const clock = new THREE.Clock();
 
 const terrainVertex = `
-  uniform float uMetersPerUnit;
+  attribute float aElevation;
   varying vec2 vUv;
   varying vec3 vNormal;
   varying float vElevation;
   void main() {
     vUv = uv;
     vNormal = normal;
-    vElevation = position.y * uMetersPerUnit;
+    vElevation = aElevation;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
@@ -43,8 +72,10 @@ const terrainFragment = `
   uniform sampler2D uFire;
   uniform float uTime;
   uniform float uContour;
+  uniform float uContourStrength;
   uniform vec3 uRamp[5];
   uniform vec3 uCharred;
+  uniform float uShowCharred;
   varying vec2 vUv;
   varying vec3 vNormal;
   varying float vElevation;
@@ -75,14 +106,14 @@ const terrainFragment = `
         float strength = 1.0 - abs(2.0 * phase - 1.0);
         color = ramp(strength) * (0.85 + 0.15 * light);
       } else {
-        color = uCharred * light;
+        color = uShowCharred > 0.5 ? uCharred * light : color;
       }
     }
 
     if (uContour > 0.0) {
       float h = vElevation / uContour;
-      color = mix(color, vec3(0.66, 0.79, 0.73), 0.3 * contourLine(h));
-      color = mix(color, vec3(0.91, 0.96, 0.83), 0.6 * contourLine(h / 5.0));
+      color = mix(color, vec3(0.66, 0.79, 0.73), min(0.3 * uContourStrength, 1.0) * contourLine(h));
+      color = mix(color, vec3(0.91, 0.96, 0.83), min(0.6 * uContourStrength, 1.0) * contourLine(h / 5.0));
     }
     gl_FragColor = vec4(color, 1.0);
   }
@@ -135,23 +166,18 @@ function buildRun(data) {
   const position = new THREE.BufferAttribute(new Float32Array(n * 3), 3);
   geometry.setAttribute("position", position);
   geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  geometry.setAttribute("aElevation", new THREE.BufferAttribute(elevation, 1));
   geometry.setIndex(index);
-
-  const colors = new Uint8Array(n * 4);
-  const typeColors = Object.fromEntries(
-    Object.entries(data.terrain_types).map(([id, t]) => [id, rgb(t.color)]),
-  );
-  const water = rgb(WATER);
-  for (let k = 0; k < n; k++) {
-    const c = arrays.water_mask?.[k] ? water : typeColors[arrays.terrain_type[k]];
-    colors.set([...c, 255], k * 4);
-  }
 
   const fire = new Float32Array(n * 4);
   let endTime = 0;
+  let maxArrival = 0;
   for (let k = 0; k < n; k++) {
     fire.set([ignition[k], duration[k], 0, 0], k * 4);
-    if (ignition[k] >= 0) endTime = Math.max(endTime, ignition[k] + duration[k]);
+    if (ignition[k] >= 0) {
+      endTime = Math.max(endTime, ignition[k] + duration[k]);
+      maxArrival = Math.max(maxArrival, ignition[k]);
+    }
   }
 
   let low = Infinity;
@@ -162,6 +188,32 @@ function buildRun(data) {
   }
   const contour = high - low > 1 ? niceInterval(high - low) : 0;
 
+  const typeColors = Object.fromEntries(
+    Object.entries(data.terrain_types).map(([id, t]) => [id, rgb(t.color)]),
+  );
+  const water = rgb(WATER);
+  const notReached = rgb(NOT_REACHED);
+  const probability = arrays.burn_probability ?? null;
+  const layers = {
+    vegetation: (k) => typeColors[arrays.terrain_type[k]],
+    elevation: (k) => dataColor((elevation[k] - low) / (high - low || 1)),
+    arrival: (k) => (ignition[k] >= 0 ? dataColor(ignition[k] / (maxArrival || 1)) : notReached),
+    probability: (k) => dataColor(probability[k]),
+  };
+  const textures = {};
+  for (const [mode, colorOf] of Object.entries(layers)) {
+    if (mode === "probability" && !probability) continue;
+    const pixels = new Uint8Array(n * 4);
+    const fireLayer = mode === "arrival" || mode === "probability";
+    for (let k = 0; k < n; k++) {
+      let c = colorOf(k);
+      if (fireLayer && arrays.terrain_type[k] === NON_VEGETATED) c = typeColors[NON_VEGETATED];
+      if (arrays.water_mask?.[k]) c = water;
+      pixels.set([...c, 255], k * 4);
+    }
+    textures[mode] = makeTexture(pixels, cols, rows, THREE.UnsignedByteType);
+  }
+
   const material = new THREE.ShaderMaterial({
     vertexShader: terrainVertex,
     fragmentShader: terrainFragment,
@@ -169,11 +221,12 @@ function buildRun(data) {
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
     uniforms: {
-      uColor: { value: makeTexture(colors, cols, rows, THREE.UnsignedByteType) },
+      uColor: { value: textures.vegetation },
+      uShowCharred: { value: 1 },
       uFire: { value: makeTexture(fire, cols, rows, THREE.FloatType) },
       uTime: { value: 0 },
       uContour: { value: contour },
-      uMetersPerUnit: { value: 1 },
+      uContourStrength: { value: 1 },
       uRamp: { value: FIRE_RAMP.map(unit) },
       uCharred: { value: unit(CHARRED) },
     },
@@ -216,7 +269,7 @@ function buildRun(data) {
   scene.add(terrain, outline, flames, wind);
   return {
     data, rows, cols, elevation, ignition, duration, fire, terrain, outline, flames, wind,
-    endTime, contour,
+    endTime, contour, textures, low, high, maxArrival,
   };
 }
 
@@ -239,8 +292,8 @@ function buildWind(run) {
   const from = data.arrays.wind_from_deg;
   const size = Math.max(rows, cols);
   const spacing = Math.max(3, Math.round(size / 7));
-  const lift = size * 0.05;
-  const scale = state.exaggeration / data.cell_size_m;
+  const lift = state.view === "map" ? 0.5 : size * 0.05;
+  const scale = heightScale();
   const vertices = [];
 
   const point = (r, c) => [c - cols / 2, heightAt(run, r, c) * scale + lift, r - rows / 2];
@@ -299,9 +352,9 @@ function buildWind(run) {
   run.wind.geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
 }
 
-function applyExaggeration() {
+function applyHeights() {
   const run = state.run;
-  const scale = state.exaggeration / run.data.cell_size_m;
+  const scale = heightScale();
   const position = run.terrain.geometry.attributes.position;
   for (let i = 0; i < run.rows; i++) {
     for (let j = 0; j < run.cols; j++) {
@@ -313,9 +366,8 @@ function applyExaggeration() {
   run.terrain.geometry.computeVertexNormals();
   run.terrain.geometry.computeBoundingSphere();
   run.outline.geometry.computeBoundingSphere();
-  run.terrain.material.uniforms.uMetersPerUnit.value = 1 / scale;
+  run.terrain.material.uniforms.uContourStrength.value = state.view === "map" ? 1.8 : 1;
   buildWind(run);
-  $("exaggeration-value").textContent = `${state.exaggeration}×`;
 }
 
 const matrix = new THREE.Matrix4();
@@ -335,7 +387,7 @@ function updateFire(seconds) {
   $("reached").textContent = `${reached.toLocaleString()} / ${run.ignition.length.toLocaleString()}`;
 
   const step = Math.max(1, Math.ceil(burning.length / MAX_FLAMES));
-  const scale = state.exaggeration / run.data.cell_size_m;
+  const scale = heightScale();
   let count = 0;
   for (let b = 0; b < burning.length; b += step) {
     const k = burning[b];
@@ -367,6 +419,7 @@ function setTime(t) {
   $("time").value = state.time;
   $("time").style.setProperty("--progress", `${(100 * state.time) / Math.max(run.endTime, 1)}%`);
   $("clock").textContent = `T + ${formatTime(state.time)}`;
+  moveLegendMarker();
 }
 
 function setPlaying(playing) {
@@ -376,21 +429,72 @@ function setPlaying(playing) {
 
 function resetView() {
   const size = Math.max(state.run.rows, state.run.cols);
-  camera.position.set(size * 0.65, size * 1.15, size * 1.3);
+  if (state.view === "map") camera.position.set(0, size * 2, 0.001);
+  else camera.position.set(size * 0.65, size * 1.15, size * 1.3);
   controls.target.set(0, 0, 0);
   controls.update();
 }
 
-function showRunInfo(data, run) {
-  $("end-time").textContent = formatTime(run.endTime);
+function setView(view) {
+  state.view = view;
+  const map = view === "map";
+  controls.enableRotate = !map;
+  controls.mouseButtons.LEFT = map ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
+  if (state.run) {
+    applyHeights();
+    resetView();
+  }
+}
 
-  const entries = [
-    ...Object.values(data.terrain_types).map((t) => [t.color, t.name]),
-    [WATER, "Water"],
-  ];
-  $("legend").innerHTML = entries
-    .map(([c, name]) => `<div><span class="swatch" style="background:${c}"></span>${name}</div>`)
-    .join("");
+function showLegend() {
+  const run = state.run;
+  const mode = state.colorMode;
+  $("legend-title").textContent = mode === "vegetation" ? "LAND COVER" : COLOR_MODES[mode].toUpperCase();
+  if (mode === "vegetation") {
+    const entries = [
+      ...Object.values(run.data.terrain_types).map((t) => [t.color, t.name]),
+      [WATER, "Water"],
+    ];
+    $("legend").className = "swatches";
+    $("legend").innerHTML = entries
+      .map(([c, name]) => `<div><span class="swatch" style="background:${c}"></span>${name}</div>`)
+      .join("");
+    return;
+  }
+  const label = {
+    elevation: (f) => `${Math.round(run.low + (run.high - run.low) * f)} m`,
+    arrival: (f) => formatTime(run.maxArrival * f),
+    probability: (f) => `${Math.round(f * 100)}%`,
+  }[mode];
+  const ticks = [];
+  for (let i = 0; i <= LEGEND_TICKS; i++) {
+    const f = i / LEGEND_TICKS;
+    ticks.push(`<span style="top:${(1 - f) * 100}%">${label(f)}</span>`);
+  }
+  $("legend").className = "scale";
+  $("legend").innerHTML =
+    `<div class="gradient" style="background:linear-gradient(to top, ${DATA_RAMP.join(", ")})">` +
+    (mode === "arrival" ? `<div id="legend-marker" class="marker"></div>` : "") +
+    `</div><div class="gradient-ticks">${ticks.join("")}</div>`;
+  moveLegendMarker();
+}
+
+function moveLegendMarker() {
+  const marker = $("legend-marker");
+  if (!marker) return;
+  const f = Math.min(state.time / Math.max(state.run.maxArrival, 1), 1);
+  marker.style.top = `${(1 - f) * 100}%`;
+}
+
+function applyColorMode() {
+  const run = state.run;
+  $("probability-option").hidden = !run.textures.probability;
+  if (!run.textures[state.colorMode]) state.colorMode = "vegetation";
+  document.querySelector(`input[name="color"][value="${state.colorMode}"]`).checked = true;
+  const uniforms = run.terrain.material.uniforms;
+  uniforms.uColor.value = run.textures[state.colorMode];
+  uniforms.uShowCharred.value = ["vegetation", "elevation"].includes(state.colorMode) ? 1 : 0;
+  showLegend();
 }
 
 function prettyName(name) {
@@ -418,6 +522,8 @@ async function loadRun(startTime = 0) {
     const old = state.run;
     scene.remove(old.terrain, old.outline, old.flames, old.wind);
     old.terrain.geometry.dispose();
+    old.terrain.material.uniforms.uFire.value.dispose();
+    Object.values(old.textures).forEach((texture) => texture.dispose());
     old.terrain.material.dispose();
     old.outline.geometry.dispose();
     old.flames.dispose();
@@ -425,8 +531,9 @@ async function loadRun(startTime = 0) {
   }
   state.run = buildRun(data);
   $("time").max = state.run.endTime;
-  showRunInfo(data, state.run);
-  applyExaggeration();
+  $("end-time").textContent = formatTime(state.run.endTime);
+  applyColorMode();
+  applyHeights();
   resetView();
   setPlaying(false);
   setTime(startTime);
@@ -459,10 +566,6 @@ $("play").addEventListener("click", () => {
   if (state.time >= state.run.endTime) setTime(0);
   setPlaying(!state.playing);
 });
-$("exaggeration").addEventListener("input", (e) => {
-  state.exaggeration = Number(e.target.value);
-  applyExaggeration();
-});
 $("reset-view").addEventListener("click", resetView);
 window.addEventListener("resize", resize);
 
@@ -478,6 +581,19 @@ const radios = (group, values) =>
   values.map((v) => `<label><input type="radio" name="${group}" value="${v}">${v}</label>`).join("");
 $("sources").innerHTML = radios("source", outputs);
 $("modes").innerHTML = radios("mode", ["single", "ensemble"]);
+$("views").innerHTML = radios("view", ["3D", "map"]);
+const initialView = params.get("view") === "map" ? "map" : "3D";
+document.querySelector(`input[name="view"][value="${initialView}"]`).checked = true;
+setView(initialView);
+$("views").addEventListener("change", () => setView(checked("view")));
+$("color-modes").innerHTML = Object.entries(COLOR_MODES)
+  .map(([v, label]) => `<label id="${v}-option"><input type="radio" name="color" value="${v}">${label}</label>`)
+  .join("");
+$("color-modes").addEventListener("change", () => {
+  state.colorMode = checked("color");
+  applyColorMode();
+});
+if (params.get("color") in COLOR_MODES) state.colorMode = params.get("color");
 
 const initial = byName[params.get("scenario")] ?? scenarios[0];
 const source = outputs.includes(params.get("source"))
