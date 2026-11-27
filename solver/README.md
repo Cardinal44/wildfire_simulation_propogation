@@ -18,7 +18,7 @@ Any CMake generator works. `-G Ninja` is just what was used during development. 
 The solver takes two arguments: a scenario folder (or the `settings.json` inside it) and an output folder. Outputs mirror the input layout under `outputs/serial/` (the parallel solver uses `outputs/parallel/`), so `inputs/examples/<name>` writes to `outputs/serial/examples/<name>`:
 
 ```sh
-solver/build/wildfire_solver inputs/examples/size_032 outputs/serial/examples/size_032
+solver/build/wildfire_solver inputs/examples/size_032/moisture_0 outputs/serial/examples/size_032/moisture_0
 ```
 
 The solver writes two files to the output folder:

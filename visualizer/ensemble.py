@@ -75,16 +75,16 @@ def main():
     parser.add_argument("--workers", type=int, help="parallel solver runs; default all CPUs")
     args = parser.parse_args()
 
-    scenarios = [Path(s) for s in args.scenarios] or sorted(
-        p.parent for p in (REPO_ROOT / "inputs" / "examples").glob("*/settings.json")
+    inputs = (REPO_ROOT / "inputs").resolve()
+    scenarios = [Path(s).resolve() for s in args.scenarios] or sorted(
+        p.parent for p in (inputs / "examples").rglob("settings.json")
     )
     for scenario in scenarios:
-        output = REPO_ROOT / "outputs" / f"{args.source}_ensemble" / "examples" / scenario.name
+        relative = scenario.relative_to(inputs)
+        output = REPO_ROOT / "outputs" / f"{args.source}_ensemble" / relative
         result = run_ensemble(args.solver, scenario, output, args.runs, args.source, args.workers)
         burned = int(np.sum(result["ignition_time_s"] >= 0))
-        print(
-            f"{scenario.name}: {args.runs} runs, {burned} cells burn in at least half -> {output}"
-        )
+        print(f"{relative.as_posix()}: {args.runs} runs, {burned} cells burn in at least half")
 
 
 if __name__ == "__main__":

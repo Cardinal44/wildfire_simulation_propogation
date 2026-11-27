@@ -509,14 +509,29 @@ function folderFor(source) {
   return checked("mode") === "ensemble" ? `${source}_ensemble` : source;
 }
 
-function showSources(scenario) {
+function currentScenario() {
+  const group = groups[$("scenario").value];
+  const level = document.querySelector('input[name="moisture"]:checked')?.value;
+  return group[level] ?? group[""] ?? Object.values(group)[0];
+}
+
+function showOptions() {
+  const group = groups[$("scenario").value];
+  const inputs = [...document.querySelectorAll('input[name="moisture"]')];
+  for (const input of inputs) input.disabled = !(input.value in group);
+  const checkedInput = inputs.find((input) => input.checked);
+  if (checkedInput?.disabled) {
+    const available = inputs.find((input) => !input.disabled);
+    if (available) available.checked = true;
+  }
+  const scenario = currentScenario();
   for (const input of document.querySelectorAll('input[name="source"]')) {
     input.disabled = !scenario.sources.includes(folderFor(input.value));
   }
 }
 
 async function loadRun(startTime = 0) {
-  const name = $("scenario").value;
+  const name = currentScenario().name;
   const data = await (await fetch(`/api/scenarios/${folderFor(checked("source"))}/${name}`)).json();
   if (state.run) {
     const old = state.run;
@@ -571,10 +586,23 @@ window.addEventListener("resize", resize);
 
 const params = new URLSearchParams(window.location.search);
 const { sources, scenarios } = await (await fetch("/api/scenarios")).json();
-const byName = Object.fromEntries(scenarios.map((s) => [s.name, s]));
+const MOISTURE = /\/moisture_(\d+)$/;
+const groups = {};
+for (const s of scenarios) {
+  const match = s.name.match(MOISTURE);
+  const base = match ? s.name.replace(MOISTURE, "") : s.name;
+  groups[base] ??= {};
+  groups[base][match ? match[1] : ""] = s;
+}
+const levels = [...new Set(scenarios.map((s) => s.name.match(MOISTURE)?.[1]).filter(Boolean))].sort(
+  (a, b) => a - b,
+);
 
-$("scenario").innerHTML = scenarios
-  .map((s) => `<option value="${s.name}">${prettyName(s.name)}</option>`)
+$("scenario").innerHTML = Object.keys(groups)
+  .map((base) => `<option value="${base}">${prettyName(base)}</option>`)
+  .join("");
+$("moistures").innerHTML = levels
+  .map((v) => `<label><input type="radio" name="moisture" value="${v}">${v}%</label>`)
   .join("");
 const outputs = sources.filter((s) => !s.endsWith("_ensemble"));
 const radios = (group, values) =>
@@ -595,25 +623,30 @@ $("color-modes").addEventListener("change", () => {
 });
 if (params.get("color") in COLOR_MODES) state.colorMode = params.get("color");
 
-const initial = byName[params.get("scenario")] ?? scenarios[0];
+const initialBase = params.get("scenario") in groups ? params.get("scenario") : Object.keys(groups)[0];
+$("scenario").value = initialBase;
+const initialLevel = levels.includes(params.get("moisture")) ? params.get("moisture") : levels[0];
+if (initialLevel !== undefined) {
+  document.querySelector(`input[name="moisture"][value="${initialLevel}"]`).checked = true;
+}
+const mode = params.get("mode") === "ensemble" ? "ensemble" : "single";
+document.querySelector(`input[name="mode"][value="${mode}"]`).checked = true;
+document.querySelector(`input[name="source"][value="${outputs[0]}"]`).checked = true;
+showOptions();
+const initial = currentScenario();
 const source = outputs.includes(params.get("source"))
   ? params.get("source")
   : (initial.sources.find((s) => outputs.includes(s)) ?? outputs[0]);
-const mode = params.get("mode") === "ensemble" ? "ensemble" : "single";
-$("scenario").value = initial.name;
 document.querySelector(`input[name="source"][value="${source}"]`).checked = true;
-document.querySelector(`input[name="mode"][value="${mode}"]`).checked = true;
-showSources(initial);
+showOptions();
 
-$("scenario").addEventListener("change", (e) => {
-  showSources(byName[e.target.value]);
-  loadRun();
-});
+for (const id of ["scenario", "moistures", "modes"]) {
+  $(id).addEventListener("change", () => {
+    showOptions();
+    loadRun();
+  });
+}
 $("sources").addEventListener("change", () => loadRun());
-$("modes").addEventListener("change", () => {
-  showSources(byName[$("scenario").value]);
-  loadRun();
-});
 
 resize();
 await loadRun(Number(params.get("t") ?? 0));

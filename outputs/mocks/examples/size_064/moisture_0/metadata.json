@@ -1,0 +1,23 @@
+{
+  "model": "mock spread (demonstration only, NOT PROPAGATOR)",
+  "scenario": "moisture_0",
+  "grid": {
+    "rows": 64,
+    "cols": 64
+  },
+  "cell_size_m": 20.0,
+  "end_time_s": 6740.186972550788,
+  "never_ignited": -1.0,
+  "settings": {
+    "ignition_points": [
+      [
+        61,
+        55
+      ]
+    ],
+    "timestep_s": 1.0,
+    "max_duration_s": 21600.0,
+    "seed": 0,
+    "burn_duration_s": 600.0
+  }
+}

@@ -133,7 +133,7 @@ def pick_ignitions(rng, terrain_type, count):
 
 
 def make_scenario(
-    rows=200, cols=200, seed=0, ignitions=1, wind_kmh=20.0, wind_from_deg=None, moisture=0.08
+    rows=200, cols=200, seed=0, ignitions=1, wind_kmh=20.0, wind_from_deg=None, moisture=0.0
 ):
     terrain = make_terrain(rows, cols, seed)
     rng = np.random.default_rng((seed, 1))
@@ -169,11 +169,18 @@ def main(argv=None):
     parser.add_argument("--ignitions", type=int, default=1)
     parser.add_argument("--wind-kmh", type=float, default=20.0)
     parser.add_argument("--wind-from", type=float, help="degrees; random if omitted")
+    parser.add_argument("--moisture", type=float, default=0.0, help="fuel moisture, 0-1")
     parser.add_argument("--root", type=Path, default=REPO_ROOT)
     args = parser.parse_args(argv)
 
     terrain, settings = make_scenario(
-        args.rows, args.cols, args.seed, args.ignitions, args.wind_kmh, args.wind_from
+        args.rows,
+        args.cols,
+        args.seed,
+        args.ignitions,
+        args.wind_kmh,
+        args.wind_from,
+        args.moisture,
     )
     scenario = args.root / "inputs" / args.name
     run = args.root / "outputs" / "mocks" / args.name

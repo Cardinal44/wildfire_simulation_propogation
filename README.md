@@ -8,8 +8,8 @@ Final project for CSCI 596: a C++ wildfire spread solver based on PROPAGATOR (Tr
 |---|---|
 | `solver/` | C++ serial solver. Build and run instructions are in [`solver/README.md`](solver/README.md). |
 | `visualizer/` | Python terrain generator, mock fire spread and the viewer website. |
-| `inputs/examples/<name>/` | Scenario inputs: `settings.json` plus one CSV grid per layer. |
-| `outputs/<source>/examples/<name>/` | Run results, where `<source>` is `serial`, `parallel`, `serial_ensemble`, `parallel_ensemble` or `mocks`. |
+| `inputs/examples/<name>/moisture_<percent>/` | Scenario inputs: `settings.json` plus one CSV grid per layer. Each example has a dry (`moisture_0`) and a wet (`moisture_15`) version. |
+| `outputs/<source>/examples/<name>/moisture_<percent>/` | Run results, where `<source>` is `serial`, `parallel`, `serial_ensemble`, `parallel_ensemble` or `mocks`. |
 | `docs/` | [`INPUTS_OUTPUTS.md`](docs/INPUTS_OUTPUTS.md) is the agreed file format between all parts. |
 
 `mocks` runs come from a simple stand-in spread model used to test the viewer. They are not PROPAGATOR results.
@@ -40,7 +40,7 @@ Open <http://127.0.0.1:5000>. Pick a scenario, an output source (serial, paralle
 .venv/Scripts/python -m visualizer.examples
 ```
 
-The first command writes `inputs/demo/` and a mock run in `outputs/mocks/demo/`. The second regenerates every committed example in `inputs/examples/` and `outputs/mocks/examples/`. Grids use 20 m cells.
+The first command writes `inputs/demo/` and a mock run in `outputs/mocks/demo/`. The second regenerates every committed example in `inputs/examples/` and `outputs/mocks/examples/`. Grids use 20 m cells. `--moisture` sets the generator's fuel moisture (0 by default); the examples are written at 0% and 15%.
 
 ## Ensemble runs
 

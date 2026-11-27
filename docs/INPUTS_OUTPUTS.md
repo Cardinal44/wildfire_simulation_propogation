@@ -4,7 +4,7 @@ The agreed file formats between the generator/visualizer and the solver.
 
 ## Folder layout
 
-Each scenario is a folder under `inputs/examples/<name>/`. Results go to the matching folder under `outputs/<source>/examples/<name>/`, where `<source>` is `serial` (C++ serial solver), `parallel` (parallel solver), `serial_ensemble` or `parallel_ensemble` (many seeds of that solver combined), or `mocks` (the visualizer's mock spread). For example, the serial solver writes `inputs/examples/size_032` → `outputs/serial/examples/size_032`. The visualizer lets you pick the source and whether to show a single run or the ensemble, and shows terrain only for a scenario that has no run in that source.
+Each scenario is a folder under `inputs/examples/<name>/`. The examples come in two fuel moisture versions, `moisture_0/` (dry, the default) and `moisture_15/` (wet), which are identical except for `fuel_moisture.csv`, so a scenario folder is `inputs/examples/<name>/moisture_<percent>/`. Results go to the matching folder under `outputs/<source>/examples/<name>/`, where `<source>` is `serial` (C++ serial solver), `parallel` (parallel solver), `serial_ensemble` or `parallel_ensemble` (many seeds of that solver combined), or `mocks` (the visualizer's mock spread). For example, the serial solver writes `inputs/examples/size_032` → `outputs/serial/examples/size_032`. The visualizer lets you pick the source and whether to show a single run or the ensemble, and shows terrain only for a scenario that has no run in that source.
 
 ## Inputs
 
