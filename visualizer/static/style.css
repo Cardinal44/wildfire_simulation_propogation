@@ -15,24 +15,24 @@
 }
 
 :root {
-  --ink-0: #0b0b0b;
-  --ink-1: #121212;
-  --ink-2: #1c1c1c;
-  --ink-3: #2a2a2a;
-  --ink-4: #3d3d3d;
+  --ink-0: #0e1318;
+  --ink-1: #141b22;
+  --ink-2: #1b242d;
+  --ink-3: #26313c;
+  --ink-4: #36424f;
   --ink-5: #5e5e5e;
   --ink-6: #8f8f8f;
   --ink-7: #bdbdbd;
   --ink-8: #f2f2f2;
-  --stage: #262626;
-  --control: #242424;
-  --control-hover: #333333;
+  --stage: #1d2731;
+  --control: #1f2932;
+  --control-hover: #2c3843;
 
   --water: #3c6e8f;
-  --charred: #161514;
-  --not-reached: #4a4a4a;
+  --charred: #12161a;
+  --not-reached: #46525e;
   --wind: #e6e6e6;
-  --map-outline: #8f8f8f;
+  --map-outline: #8996a3;
   --contour-minor: #9a9a9a;
   --contour-major: #e6e6e6;
   --ramp-fire-0: #862f2b;

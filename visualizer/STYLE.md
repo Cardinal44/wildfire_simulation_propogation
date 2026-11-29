@@ -1,27 +1,27 @@
 # Viewer style guide
 
-The viewer follows Swiss minimalism in a black spectrum: a strict grid, one typeface, sentence case, hairline borders, square corners, no shadows and no decoration. The interface itself is neutral; colour is reserved for data.
+The viewer follows Swiss minimalism in a dark slate palette: a strict grid, one typeface, sentence case, hairline borders, square corners, no shadows and no decoration. The interface itself is neutral; colour is reserved for data.
 
 All values live as CSS custom properties in `:root` of [`static/style.css`](static/style.css). Rules must use these tokens, never new raw values. The JavaScript reads its colours from the same tokens through `token()` in [`static/js/colors.js`](static/js/colors.js), so changing a token updates the page and the 3D scene together.
 
-## Palette: black spectrum
+## Palette: dark slate
 
 | Token | Hex | Role | Contrast on `--ink-0` |
 |---|---|---|---|
-| `--ink-0` | `#0b0b0b` | Page, header and footer background; unavailable options | |
-| `--ink-1` | `#121212` | Card background | |
-| `--ink-2` | `#1c1c1c` | Control card background | |
-| `--ink-3` | `#2a2a2a` | Hairlines (`--line`) | |
-| `--ink-4` | `#3d3d3d` | Control borders (`--line-strong`), timeline track | |
-| `--ink-5` | `#5e5e5e` | Disabled text | 3.0 : 1 |
-| `--ink-6` | `#8f8f8f` | Captions, field labels | 6.1 : 1 |
-| `--ink-7` | `#bdbdbd` | Legend text | 10.5 : 1 |
-| `--ink-8` | `#f2f2f2` | Primary text, selected fill, timeline progress | 17.6 : 1 |
-| `--stage` | `#262626` | 3D scene background, lifted so the map separates from the page | |
-| `--control` | `#242424` | Fill of anything clickable: options, buttons, selects | |
-| `--control-hover` | `#333333` | Hover fill for controls | |
+| `--ink-0` | `#0e1318` | Page, header and footer background; unavailable options | |
+| `--ink-1` | `#141b22` | Card background | |
+| `--ink-2` | `#1b242d` | Control card background | |
+| `--ink-3` | `#26313c` | Hairlines (`--line`) | |
+| `--ink-4` | `#36424f` | Control borders (`--line-strong`), timeline track | |
+| `--ink-5` | `#5e5e5e` | Disabled text | 2.9 : 1 |
+| `--ink-6` | `#8f8f8f` | Captions, field labels | 5.8 : 1 |
+| `--ink-7` | `#bdbdbd` | Legend text | 9.9 : 1 |
+| `--ink-8` | `#f2f2f2` | Primary text, selected fill, timeline progress | 16.7 : 1 |
+| `--stage` | `#1d2731` | 3D scene background, lifted so the map separates from the page | |
+| `--control` | `#1f2932` | Fill of anything clickable: options, buttons, selects | |
+| `--control-hover` | `#2c3843` | Hover fill for controls | |
 
-Pure black (`#000`) is not used. There is no interface accent colour. Every option has three states that never look alike:
+Surfaces (`--ink-0` to `--ink-4`, `--stage`, `--control`) are cool blue-greys, which set off the warm greens and tans of the map; text greys (`--ink-5` to `--ink-8`) stay neutral. Pure black (`#000`) is not used. There is no interface accent colour. Every option has three states that never look alike:
 
 - **Available:** `--control` fill, `--ink-8` text; `--control-hover` on hover.
 - **Selected:** inverted, with `--ink-8` fill and bold `--ink-0` text.
