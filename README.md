@@ -31,7 +31,7 @@ On macOS or Linux, use `python3.12` and `.venv/bin/python` instead.
 .venv/Scripts/python -m visualizer.web
 ```
 
-Open <http://127.0.0.1:5000>. Pick a scenario, an output source (serial, parallel or mocks) and whether to show a single run or the ensemble. The sidebar colours the ground by vegetation, elevation, arrival time or, for ensembles, burn probability. Sources without a run for that scenario are greyed out, and the page then shows the terrain only. Use `--port 5001` if port 5000 is busy.
+Open <http://127.0.0.1:5000>. Pick a scenario, an output source (serial, parallel or mocks) and whether to show a single run or the ensemble. The sidebar colours the ground by vegetation, elevation, arrival time or, for ensembles, burn probability. Sources without a run for that scenario are greyed out, and the page then shows the terrain only. Use `--port 5001` if port 5000 is busy. The look of the page is defined in [`visualizer/STYLE.md`](visualizer/STYLE.md); change the tokens there rather than adding new values.
 
 ## Generate scenarios
 

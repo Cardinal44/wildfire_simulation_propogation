@@ -1,6 +1,18 @@
 import * as THREE from "three";
 
-import { CHARRED, FIRE_RAMP, NON_VEGETATED, NOT_REACHED, WATER, dataColor, rgb, unit } from "./colors.js";
+import {
+  CHARRED,
+  CONTOUR_MAJOR,
+  CONTOUR_MINOR,
+  FIRE_RAMP,
+  NON_VEGETATED,
+  NOT_REACHED,
+  OUTLINE,
+  WATER,
+  dataColor,
+  rgb,
+  unit,
+} from "./colors.js";
 
 const vertexShader = `
   attribute float aElevation;
@@ -24,6 +36,8 @@ const fragmentShader = `
   uniform vec3 uRamp[5];
   uniform vec3 uCharred;
   uniform float uShowCharred;
+  uniform vec3 uContourMinor;
+  uniform vec3 uContourMajor;
   varying vec2 vUv;
   varying vec3 vNormal;
   varying float vElevation;
@@ -45,7 +59,7 @@ const fragmentShader = `
   void main() {
     vec3 base = texture2D(uColor, vUv).rgb;
     vec4 fire = texture2D(uFire, vUv);
-    float light = 0.62 + 0.5 * max(dot(normalize(vNormal), normalize(vec3(0.15, 1.0, 0.5))), 0.0);
+    float light = 0.75 + 0.4 * max(dot(normalize(vNormal), normalize(vec3(0.15, 1.0, 0.5))), 0.0);
     vec3 color = base * light;
 
     if (fire.r >= 0.0 && uTime >= fire.r) {
@@ -60,8 +74,8 @@ const fragmentShader = `
 
     if (uContour > 0.0) {
       float h = vElevation / uContour;
-      color = mix(color, vec3(0.66, 0.79, 0.73), min(0.3 * uContourStrength, 1.0) * contourLine(h));
-      color = mix(color, vec3(0.91, 0.96, 0.83), min(0.6 * uContourStrength, 1.0) * contourLine(h / 5.0));
+      color = mix(color, uContourMinor, min(0.3 * uContourStrength, 1.0) * contourLine(h));
+      color = mix(color, uContourMajor, min(0.6 * uContourStrength, 1.0) * contourLine(h / 5.0));
     }
     gl_FragColor = vec4(color, 1.0);
   }
@@ -118,7 +132,7 @@ function buildOutline(rows, cols, position) {
   geometry.setIndex(edge);
   return new THREE.LineLoop(
     geometry,
-    new THREE.LineBasicMaterial({ color: "#70a39c", transparent: true, opacity: 0.5 }),
+    new THREE.LineBasicMaterial({ color: OUTLINE }),
   );
 }
 
@@ -193,6 +207,8 @@ export function buildTerrain(data) {
       uContourStrength: { value: 1 },
       uRamp: { value: FIRE_RAMP.map(unit) },
       uCharred: { value: unit(CHARRED) },
+      uContourMinor: { value: unit(CONTOUR_MINOR) },
+      uContourMajor: { value: unit(CONTOUR_MAJOR) },
     },
   });
 

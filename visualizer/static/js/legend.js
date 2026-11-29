@@ -5,7 +5,7 @@ const TICKS = 5;
 
 export function showLegend(run, mode, time) {
   $("legend-title").textContent =
-    mode === "vegetation" ? "LAND COVER" : COLOR_MODES[mode].toUpperCase();
+    mode === "vegetation" ? "Land cover" : COLOR_MODES[mode];
   if (mode === "vegetation") {
     const entries = [
       ...Object.values(run.data.terrain_types).map((t) => [t.color, t.name]),

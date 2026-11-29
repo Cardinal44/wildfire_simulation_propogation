@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/OrbitControls.js";
 
 import { fetchRun, fetchScenarios, groupScenarios } from "./js/api.js";
-import { COLOR_MODES } from "./js/colors.js";
+import { BACKGROUND, COLOR_MODES } from "./js/colors.js";
 import { createFlames, drawFlames, fireAt, indexFire } from "./js/fire.js";
 import { moveLegendMarker, showLegend } from "./js/legend.js";
 import { check, checked, setupOptions, syncUrl } from "./js/options.js";
@@ -14,7 +14,7 @@ const canvas = $("view");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#101d2a");
+scene.background = new THREE.Color(BACKGROUND);
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 50000);
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
@@ -77,8 +77,8 @@ function updateFire(seconds) {
     state.fire = fireAt(run, state.time);
     state.fireTime = state.time;
     $("burning").textContent = state.fire.burning.length.toLocaleString();
-    $("reached").textContent =
-      `${state.fire.reached.toLocaleString()} / ${run.ignition.length.toLocaleString()}`;
+    $("reached").textContent = state.fire.reached.toLocaleString();
+    $("total").textContent = run.ignition.length.toLocaleString();
   }
   drawFlames(run, state.fire.burning, state.time, seconds, heightScale());
 }

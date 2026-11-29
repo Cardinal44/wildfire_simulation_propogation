@@ -1,13 +1,21 @@
 import * as THREE from "three";
 
-export const WATER = "#3c6e8f";
-export const CHARRED = "#21272b";
-export const NOT_REACHED = "#2b3a44";
-export const WIND_COLOR = "#6be0f0";
+const styles = getComputedStyle(document.documentElement);
+const token = (name) => styles.getPropertyValue(`--${name}`).trim();
+const ramp = (name) => [0, 1, 2, 3, 4].map((i) => token(`ramp-${name}-${i}`));
+
+export const BACKGROUND = token("stage");
+export const WATER = token("water");
+export const CHARRED = token("charred");
+export const NOT_REACHED = token("not-reached");
+export const WIND_COLOR = token("wind");
+export const OUTLINE = token("map-outline");
+export const CONTOUR_MINOR = token("contour-minor");
+export const CONTOUR_MAJOR = token("contour-major");
+export const FIRE_RAMP = ramp("fire");
+export const DATA_RAMP = ramp("data");
 export const NON_VEGETATED = 6;
-export const FIRE_RAMP = ["#862f2b", "#dd4a2c", "#f7822e", "#ffc757", "#fff6b7"];
 const FIRE_STOPS = [0, 0.14, 0.38, 0.67, 1];
-export const DATA_RAMP = ["#440154", "#3b528b", "#21918c", "#5ec962", "#fde725"];
 export const COLOR_MODES = {
   vegetation: "Vegetation",
   elevation: "Elevation",

@@ -11,18 +11,18 @@
 </head>
 <body>
   <header id="header">
-    <div class="brand"><span class="title">WILDFIRE</span></div>
+    <div class="title">Wildfire</div>
     <div class="controls">
-      <label>SCENARIO <select id="scenario"></select></label>
-      <label>OUTPUT <span id="sources" class="sources"></span></label>
-      <label>RUN <span id="modes" class="sources"></span></label>
-      <label>MOISTURE <span id="moistures" class="sources"></span></label>
-      <label>VIEW <span id="views" class="sources"></span></label>
+      <label>Scenario <select id="scenario"></select></label>
+      <label>Output <span id="sources" class="sources"></span></label>
+      <label>Run <span id="modes" class="sources"></span></label>
+      <label>Moisture <span id="moistures" class="sources"></span></label>
+      <label>View <span id="views" class="sources"></span></label>
       <button id="reset-view">Reset view</button>
     </div>
     <div class="sim-time">
-      <div class="label">SIMULATION TIME</div>
-      <div id="clock">T + 00:00</div>
+      <div class="caption">Simulation time</div>
+      <div id="clock" class="num">T + 00:00</div>
     </div>
   </header>
 
@@ -30,21 +30,21 @@
 
   <div id="sidebar">
     <aside id="stats" class="card">
-      <div class="label">FIRE ACTIVITY</div>
-      <div id="burning" class="big">0</div>
-      <div class="caption">ACTIVELY BURNING CELLS</div>
-      <div id="reached" class="medium">0 / 0</div>
-      <div class="caption">CELLS REACHED BY FIRE</div>
+      <div class="label">Fire activity</div>
+      <div id="burning" class="big num">0</div>
+      <div class="caption">Burning cells</div>
+      <div id="reached" class="medium num">0</div>
+      <div class="caption">Cells reached of <span id="total" class="num">0</span></div>
     </aside>
 
     <aside id="ground" class="card">
-      <div class="label">GROUND COLOUR</div>
+      <div class="label">Ground colour</div>
       <div id="color-modes" class="mode-list"></div>
     </aside>
   </div>
 
   <aside id="landcover" class="card">
-    <div id="legend-title" class="label">LAND COVER</div>
+    <div id="legend-title" class="label">Land cover</div>
     <div id="legend"></div>
   </aside>
 
@@ -59,7 +59,7 @@
         <option value="3600">3600×</option>
       </select>
     </div>
-    <div class="labels">
+    <div class="labels num">
       <span>00:00</span>
       <span id="end-time"></span>
     </div>
