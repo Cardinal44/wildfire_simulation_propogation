@@ -4,7 +4,7 @@ import json
 import struct
 
 import numpy as np
-from flask import Flask, Response, abort, jsonify, request
+from flask import Flask, Response, abort, jsonify
 
 from . import common
 from .generator import REPO_ROOT
@@ -102,11 +102,7 @@ def create_app(root=REPO_ROOT):
         return app.send_static_file("index.html")
 
     def binary(body):
-        response = Response(body, mimetype="application/octet-stream")
-        if "gzip" in request.headers.get("Accept-Encoding", ""):
-            response.set_data(gzip.compress(body, compresslevel=1))
-            response.headers["Content-Encoding"] = "gzip"
-        return response
+        return Response(gzip.compress(body, compresslevel=1), mimetype="application/octet-stream")
 
     @app.get("/api/scenarios.json")
     def scenarios():

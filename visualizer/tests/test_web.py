@@ -42,10 +42,10 @@ def test_lists_every_input_folder_with_its_sources(client):
     ]
 
 
-def get_run(client, url, **headers):
-    response = client.get(url, headers=headers)
+def get_run(client, url):
+    response = client.get(url)
     assert response.status_code == 200
-    return unpack(response.data)
+    return unpack(gzip.decompress(response.data))
 
 
 def test_returns_run_data_as_binary(client):
@@ -67,12 +67,10 @@ def test_binary_matches_files(client, tmp_path):
     np.testing.assert_array_equal(arrays["water_mask"], terrain["water_mask"].ravel())
 
 
-def test_gzip_when_accepted(client):
-    plain = client.get("/api/runs/mocks/examples/small.bin")
-    zipped = client.get("/api/runs/mocks/examples/small.bin", headers={"Accept-Encoding": "gzip"})
-    assert "Content-Encoding" not in plain.headers
-    assert zipped.headers["Content-Encoding"] == "gzip"
-    assert gzip.decompress(zipped.data) == plain.data
+def test_data_is_gzipped_for_the_page_to_unpack(client):
+    response = client.get("/api/runs/mocks/examples/small.bin", headers={"Accept-Encoding": "gzip"})
+    assert "Content-Encoding" not in response.headers
+    assert response.data[:2] == bytes([0x1F, 0x8B])
 
 
 def test_missing_run_returns_terrain_only(client):

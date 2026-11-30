@@ -41,7 +41,7 @@ The viewer can run as a plain static site, because every run is pre-computed:
 .venv/Scripts/python -m visualizer.export site
 ```
 
-This writes the page plus `api/scenarios.json`, one `api/runs/<source>/<name>.bin` per run and one `api/terrain/<name>.bin` per scenario (about 80 MB). The Flask server serves the same URLs, so the page behaves the same either way.
+This writes the page plus `api/scenarios.json` and one gzip-compressed `api/runs/<source>/<name>.bin` per run (about 22 MB); scenarios with no runs at all also get an `api/terrain/<name>.bin`. The Flask server serves the same URLs and the same compressed data, so the page behaves the same either way.
 
 The workflow in `.github/workflows/pages.yml` runs this export and deploys it on every push to `main`. To turn it on, open the repository's **Settings → Pages** and set **Source** to **GitHub Actions**. The site is then published at `https://<owner>.github.io/<repository>/`. GitHub Pages needs a public repository unless the account has a paid plan.
 
