@@ -63,8 +63,8 @@ Hierarchy comes from size and weight, not colour.
 ## Spacing and layout
 
 - 8 px base unit with a 4 px half step: `--space-1` 4, `--space-2` 8, `--space-3` 16, `--space-4` 24, `--space-5` 32 px.
-- Cards are padded with `--space-4`, and stacked cards are `--space-3` apart.
-- The screen is split into a fixed header (`--header-h`), a map area, a fixed footer (`--footer-h`), a right sidebar (`--sidebar-w`) and the left legend. All of them align to `--space-4` from the screen edge.
+- Cards are padded with `--space-3`, and stacked cards are `--space-3` apart.
+- The screen is split into a fixed header (`--header-h`, title and clock), a map area, a fixed footer (`--footer-h`, timeline), a left column (run settings card above the legend card) and a right column (fire activity and ground colour). Both columns are `--sidebar-w` wide and sit `--space-4` from the screen edge; the legend card takes the height left under the run settings.
 
 ## Lines, corners and motion
 
@@ -76,7 +76,8 @@ Hierarchy comes from size and weight, not colour.
 
 | Component | Rule |
 |---|---|
-| Card | `--ink-1` fill, `--line` border, `--space-4` padding, bold `--text-sm` title |
+| Card | `--ink-1` fill, `--line` border, `--space-3` padding, bold `--text-sm` title |
+| Field (Run settings) | `--text-sm` caption above its control, `--space-2` between fields; option groups and selects span the card width |
 | Control card (Ground colour) | `--ink-2` fill, `--line-strong` border, so it reads as an input area |
 | Segmented options (Output, Run, Moisture, View) | One `--line-strong` box divided by 1 px gaps, using the three option states above |
 | Option list (Ground colour) | 12 px square boxes with `--ink-7` labels; the checked entry has a filled `--ink-8` square and a bold `--ink-8` label |

@@ -109,18 +109,14 @@ body {
 
 .title { font-size: var(--text-lg); font-weight: var(--weight-bold); letter-spacing: -0.02em; }
 
-.controls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: var(--text-sm);
-  color: var(--ink-6);
-}
-.controls label { display: flex; align-items: center; gap: var(--space-2); }
-.controls select { max-width: 170px; }
+.field { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-2); }
+.field select { width: 100%; }
+#reset-view { width: 100%; margin-top: var(--space-3); }
 
 .sources { display: flex; gap: 1px; background: var(--ink-4); border: var(--line-strong); }
 .sources label {
+  flex: 1;
+  text-align: center;
   padding: var(--space-1) var(--space-2);
   background: var(--control);
   color: var(--ink-8);
@@ -147,36 +143,35 @@ body {
 
 .card {
   position: fixed;
-  padding: var(--space-4);
+  padding: var(--space-3);
   background: var(--ink-1);
   border: var(--line);
 }
 
-#sidebar {
+#sidebar, #leftbar {
   position: fixed;
   top: calc(var(--header-h) + var(--space-4));
-  right: var(--space-4);
   width: var(--sidebar-w);
+  max-height: calc(100vh - var(--header-h) - var(--footer-h) - 2 * var(--space-4));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-4) transparent;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-#sidebar .card { position: static; }
+#sidebar { right: var(--space-4); }
+#leftbar { left: var(--space-4); }
+#sidebar .card, #leftbar .card { position: static; }
 #ground { background: var(--ink-2); border: var(--line-strong); }
 #stats .big { font-size: var(--text-xl); margin-top: var(--space-2); }
 #stats .medium { font-size: var(--text-lg); margin-top: var(--space-3); }
 
-#landcover {
-  left: var(--space-4);
-  top: calc(var(--header-h) + (100vh - var(--header-h) - var(--footer-h)) / 2);
-  transform: translateY(-50%);
-  min-width: 150px;
-}
 #legend { margin-top: var(--space-3); font-size: var(--text-sm); color: var(--ink-7); }
-#legend.swatches { display: grid; grid-template-columns: auto auto; gap: var(--space-2) var(--space-3); }
-#legend.swatches div { display: flex; align-items: center; gap: var(--space-2); }
+#legend.swatches { display: grid; grid-template-columns: auto auto; gap: var(--space-2); }
+#legend.swatches div { display: flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
 #legend .swatch { width: 12px; height: 12px; flex: none; }
-#legend.scale { display: flex; gap: var(--space-3); height: 260px; padding: var(--space-1) 0; }
+#legend.scale { display: flex; gap: var(--space-3); height: clamp(100px, calc(100vh - 690px), 260px); padding: var(--space-1) 0; }
 #legend .gradient { position: relative; width: var(--space-3); }
 #legend .gradient-ticks { position: relative; width: 56px; }
 #legend .gradient-ticks span {

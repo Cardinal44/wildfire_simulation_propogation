@@ -12,14 +12,6 @@
 <body>
   <header id="header">
     <div class="title">Wildfire</div>
-    <div class="controls">
-      <label>Scenario <select id="scenario"></select></label>
-      <label>Output <span id="sources" class="sources"></span></label>
-      <label>Run <span id="modes" class="sources"></span></label>
-      <label>Moisture <span id="moistures" class="sources"></span></label>
-      <label>View <span id="views" class="sources"></span></label>
-      <button id="reset-view">Reset view</button>
-    </div>
     <div class="sim-time">
       <div class="caption">Simulation time</div>
       <div id="clock" class="num">T + 00:00</div>
@@ -43,10 +35,22 @@
     </aside>
   </div>
 
-  <aside id="landcover" class="card">
-    <div id="legend-title" class="label">Land cover</div>
-    <div id="legend"></div>
-  </aside>
+  <div id="leftbar">
+    <aside id="controls" class="card">
+      <div class="label">Run settings</div>
+      <div class="field"><span class="caption">Scenario</span><select id="scenario"></select></div>
+      <div class="field"><span class="caption">Output</span><span id="sources" class="sources"></span></div>
+      <div class="field"><span class="caption">Run</span><span id="modes" class="sources"></span></div>
+      <div class="field"><span class="caption">Moisture</span><span id="moistures" class="sources"></span></div>
+      <div class="field"><span class="caption">View</span><span id="views" class="sources"></span></div>
+      <button id="reset-view">Reset view</button>
+    </aside>
+
+    <aside id="landcover" class="card">
+      <div id="legend-title" class="label">Land cover</div>
+      <div id="legend"></div>
+    </aside>
+  </div>
 
   <footer id="timeline">
     <div class="track-row">
