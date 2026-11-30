@@ -1,9 +1,12 @@
+from pathlib import Path
+
 import numpy as np
 
 from . import common, mock_spread
 from .generator import REPO_ROOT, make_scenario, make_settings
 
 SIZES = [32, 64, 128, 256, 512]
+MOISTURE_LEVELS = [0.0, 0.15]
 CASE_SIZE = 128
 
 
@@ -12,11 +15,11 @@ def flat_grass(n=CASE_SIZE):
     return {
         "terrain_type": np.full(shape, common.GRASSLAND, dtype=np.int8),
         "elevation_m": np.zeros(shape),
-        "fuel_moisture": np.full(shape, 0.08),
+        "fuel_moisture": np.zeros(shape),
         "wind_speed_kmh": np.zeros(shape),
         "wind_from_deg": np.zeros(shape),
         "water_mask": np.zeros(shape, dtype=bool),
-        "cell_size_m": 30.0,
+        "cell_size_m": 20.0,
     }
 
 
@@ -34,7 +37,7 @@ def vegetation_patches(n=CASE_SIZE):
 def steep_terrain(n=CASE_SIZE):
     terrain = flat_grass(n)
     r, c = np.mgrid[0:n, 0:n]
-    terrain["elevation_m"] = 800 * np.exp(-(((r - n / 2) ** 2 + (c - n / 2) ** 2) / (n / 4) ** 2))
+    terrain["elevation_m"] = 500 * np.exp(-(((r - n / 2) ** 2 + (c - n / 2) ** 2) / (n / 4) ** 2))
     terrain["terrain_type"][:] = common.SHRUBS
     return terrain, make_settings([[n - 5, n // 2]])
 
@@ -74,12 +77,18 @@ def build_all():
     return examples
 
 
+def moisture_folder(moisture):
+    return f"moisture_{round(moisture * 100)}"
+
+
 def main():
     for name, (terrain, settings) in build_all().items():
-        scenario = REPO_ROOT / "inputs" / "examples" / name
-        run = REPO_ROOT / "mock_outputs" / "examples" / name
-        common.save_scenario(scenario, terrain, settings)
-        mock_spread.run(scenario, run)
+        for moisture in MOISTURE_LEVELS:
+            variant = {**terrain, "fuel_moisture": np.full(terrain["terrain_type"].shape, moisture)}
+            relative = Path("examples") / name / moisture_folder(moisture)
+            scenario = REPO_ROOT / "inputs" / relative
+            common.save_scenario(scenario, variant, settings)
+            mock_spread.run(scenario, REPO_ROOT / "outputs" / "mocks" / relative)
         print(f"wrote {name}")
 
 

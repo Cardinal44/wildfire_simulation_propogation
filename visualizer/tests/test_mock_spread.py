@@ -71,19 +71,9 @@ def test_max_duration_limits_spread():
     assert times[times != NEVER].max() <= 120
 
 
-def test_outputs_follow_terrain_table():
-    terrain = flat_grass()
-    terrain["terrain_type"][:, 15:] = common.FIRE_PRONE_CONIFERS
-    out = run_mock_spread(terrain, settings([[10, 10]], max_duration_s=600))
-    table = common.load_terrain_table()
-
-    assert out["burn_duration_s"][0, 0] == table[common.GRASSLAND]["burn_duration_s"]
-    assert out["burn_duration_s"][0, 20] == table[common.FIRE_PRONE_CONIFERS]["burn_duration_s"]
-    never = out["ignition_time_s"] == NEVER
-    assert never.any()
-    assert np.all(np.isnan(out["spread_rate_m_min"][never]))
-    assert np.all(np.isnan(out["intensity_kw_m"][never]))
-    assert np.all(out["intensity_kw_m"][~never] > 0)
+def test_mock_outputs_only_ignition_times():
+    out = run_mock_spread(flat_grass(), settings([[10, 10]]))
+    assert set(out) == {"ignition_time_s"}
 
 
 def test_run_writes_ignition_and_mock_metadata(tmp_path):
@@ -92,6 +82,6 @@ def test_run_writes_ignition_and_mock_metadata(tmp_path):
     run(tmp_path / "scenario", tmp_path / "run")
 
     loaded = common.load_run(tmp_path / "run")
-    assert set(loaded) == set(common.IGNITION_DTYPES)
+    assert set(loaded) == {"ignition_time_s"}
     metadata = json.loads((tmp_path / "run" / "metadata.json").read_text())
     assert "NOT PROPAGATOR" in metadata["model"]

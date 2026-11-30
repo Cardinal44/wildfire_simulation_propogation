@@ -4,7 +4,7 @@ The agreed file formats between the generator/visualizer and the solver.
 
 ## Folder layout
 
-Each scenario is a folder under `inputs/examples/<name>/`. The solver writes its results to the matching folder under `outputs/examples/<name>/` (for example, `inputs/examples/size_032` → `outputs/examples/size_032`). How serial and parallel outputs are kept apart is still to be decided.
+Each scenario is a folder under `inputs/examples/<name>/`. The examples come in two fuel moisture versions, `moisture_0/` (dry, the default) and `moisture_15/` (wet), which are identical except for `fuel_moisture.csv`, so a scenario folder is `inputs/examples/<name>/moisture_<percent>/`. Results go to the matching folder under `outputs/<source>/examples/<name>/`, where `<source>` is `serial` (C++ serial solver), `parallel` (parallel solver), `serial_ensemble` or `parallel_ensemble` (many seeds of that solver combined), or `mocks` (the visualizer's mock spread). For example, the serial solver writes `inputs/examples/size_032` → `outputs/serial/examples/size_032`. The visualizer lets you pick the source and whether to show a single run or the ensemble, and shows terrain only for a scenario that has no run in that source.
 
 ## Inputs
 
@@ -42,7 +42,7 @@ Water cells have terrain ID 6 (non-vegetated), so to the solver they behave like
 | `max_duration_s` | Hard stop, s | solver |
 | `seed` | Random seed (non-negative integer); same seed + same inputs = same fire | solver |
 | `cell_size_m` | Cell width, m | solver, visualizer |
-| `burn_duration_s` | How long each ignited cell is shown burning, s | visualizer only |
+| `burn_duration_s` | Base time each ignited cell is shown burning, s. The visualizer multiplies it by the cell's terrain `burn_factor` in `visualizer/config/terrain_types.json` (for example grassland 0.4, conifers 2.0) | visualizer only |
 
 ### Terrain IDs
 
@@ -65,9 +65,19 @@ The model parameters (PROPAGATOR Table 1 spread probabilities, nominal spread sp
 | `ignition_time_s.csv` | Seconds since the start at which each cell ignited, or `-1` if it never did. Same shape and orientation as the inputs, three decimals. |
 | `metadata.json` | `model`, `solver`, `scenario`, `grid` (rows, cols), `cell_size_m`, `end_time_s`, `never_ignited` (-1), `run` (wall time, steps, fastest cell crossing `min_travel_time_s`, `short_crossings`, counts) and the `settings` used. |
 
+### Ensemble outputs
+
+`python -m visualizer.ensemble` runs a solver over many seeds (`seed`, `seed + 1`, ...) and writes one combined result to `outputs/<solver>_ensemble/examples/<name>/`:
+
+| File | Contents |
+|---|---|
+| `ignition_time_s.csv` | Median ignition time over the runs where the cell burned, or `-1` if it burned in fewer than half of the runs. |
+| `burn_probability.csv` | Fraction of runs in which the cell burned, 0–1. |
+| `metadata.json` | `model`, `scenario`, `runs`, `seeds` (first, last), `grid`, `cell_size_m`, `end_time_s`, `never_ignited` and the base `settings`. |
+
 ## How the visualizer uses the outputs
 
-The visualizer draws the terrain from the input grids. For each frame time `t`, it works out each cell's state from `ignition_time_s.csv` and the `burn_duration_s` setting:
+The visualizer draws the terrain from the input grids. For each frame time `t`, it works out each cell's state from `ignition_time_s.csv` and the cell's burn duration (`burn_duration_s` × its terrain `burn_factor`):
 
 | Condition | State |
 |---|---|

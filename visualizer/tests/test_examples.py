@@ -1,8 +1,17 @@
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from visualizer import common
-from visualizer.examples import CASES, REPO_ROOT, SIZES, multiple_ignitions
+from visualizer.examples import (
+    CASES,
+    MOISTURE_LEVELS,
+    REPO_ROOT,
+    SIZES,
+    moisture_folder,
+    multiple_ignitions,
+)
 from visualizer.generator import make_scenario
 from visualizer.mock_spread import run_mock_spread
 
@@ -22,13 +31,25 @@ def test_multiple_ignitions_has_several_points():
 
 
 @pytest.mark.parametrize("name", NAMES)
-def test_committed_example_exists(name):
-    assert (REPO_ROOT / "inputs" / "examples" / name / "terrain_type.csv").exists()
-    assert (REPO_ROOT / "mock_outputs" / "examples" / name / "ignition_time_s.csv").exists()
+@pytest.mark.parametrize("moisture", MOISTURE_LEVELS)
+def test_committed_example_exists(name, moisture):
+    relative = Path("examples") / name / moisture_folder(moisture)
+    assert (REPO_ROOT / "inputs" / relative / "terrain_type.csv").exists()
+    assert (REPO_ROOT / "outputs" / "mocks" / relative / "ignition_time_s.csv").exists()
+
+
+def test_moisture_variants_differ_only_in_fuel_moisture():
+    folder = REPO_ROOT / "inputs" / "examples" / "barriers"
+    dry, _ = common.load_scenario(folder / moisture_folder(0.0))
+    wet, _ = common.load_scenario(folder / moisture_folder(0.15))
+    assert np.all(dry["fuel_moisture"] == 0) and np.allclose(wet["fuel_moisture"], 0.15)
+    for name in ("terrain_type", "elevation_m", "wind_speed_kmh", "wind_from_deg"):
+        np.testing.assert_array_equal(dry[name], wet[name])
 
 
 def test_committed_small_example_matches_generator():
     terrain, settings = make_scenario(32, 32, seed=0)
-    saved, saved_settings = common.load_scenario(REPO_ROOT / "inputs" / "examples" / "size_032")
+    folder = REPO_ROOT / "inputs" / "examples" / "size_032" / moisture_folder(0.0)
+    saved, saved_settings = common.load_scenario(folder)
     assert saved_settings == settings
     np.testing.assert_array_equal(saved["terrain_type"], terrain["terrain_type"])

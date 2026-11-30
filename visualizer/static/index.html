@@ -11,49 +11,46 @@
 </head>
 <body>
   <header id="header">
-    <div class="brand">
-      <div><span class="title">WILDFIRE</span><span class="lab">/ PROPAGATION LAB</span></div>
-      <div id="scenario" class="subtitle"></div>
-    </div>
-    <div class="controls">
-      <label>RUN <select id="run"></select></label>
-      <label>HEIGHT <input id="exaggeration" type="range" min="0.5" max="5" step="0.5" value="1">
-        <span id="exaggeration-value"></span></label>
-      <button id="reset-view">Reset view</button>
-    </div>
+    <div class="title">Wildfire</div>
     <div class="sim-time">
-      <div class="label">SIMULATION TIME</div>
-      <div id="clock">T + 00:00</div>
+      <div class="caption">Simulation time</div>
+      <div id="clock" class="num">T + 00:00</div>
     </div>
   </header>
 
   <canvas id="view"></canvas>
 
-  <aside id="stats" class="card">
-    <div class="label">FIRE ACTIVITY</div>
-    <div id="burning" class="big">0</div>
-    <div class="caption">ACTIVELY BURNING CELLS</div>
-    <div id="reached" class="medium">0 / 0</div>
-    <div class="caption">CELLS REACHED BY FIRE</div>
-    <hr>
-    <div class="label">FIRELINE INTENSITY</div>
-    <div id="intensity-unit" class="unit">kW / m</div>
-    <div class="scale">
-      <div id="ramp" class="ramp"></div>
-      <div class="ticks">
-        <div><b id="high-label">VERY HIGH</b><span id="intensity-max"></span></div>
-        <div><b id="low-label">LOW</b><span id="intensity-min">0</span></div>
-      </div>
-    </div>
-    <hr>
-    <div class="wind-title">Wind field</div>
-    <div id="wind-info" class="note">Sparse regional vectors</div>
-  </aside>
+  <div id="sidebar">
+    <aside id="stats" class="card">
+      <div class="label">Fire activity</div>
+      <div id="burning" class="big num">0</div>
+      <div class="caption">Burning cells</div>
+      <div id="reached" class="medium num">0</div>
+      <div class="caption">Cells reached of <span id="total" class="num">0</span></div>
+    </aside>
 
-  <aside id="landcover" class="card">
-    <div class="label">LAND COVER</div>
-    <div id="legend"></div>
-  </aside>
+    <aside id="ground" class="card">
+      <div class="label">Ground colour</div>
+      <div id="color-modes" class="mode-list"></div>
+    </aside>
+  </div>
+
+  <div id="leftbar">
+    <aside id="controls" class="card">
+      <div class="label">Run settings</div>
+      <div class="field"><span class="caption">Scenario</span><select id="scenario"></select></div>
+      <div class="field"><span class="caption">Output</span><span id="sources" class="sources"></span></div>
+      <div class="field"><span class="caption">Run</span><span id="modes" class="sources"></span></div>
+      <div class="field"><span class="caption">Moisture</span><span id="moistures" class="sources"></span></div>
+      <div class="field"><span class="caption">View</span><span id="views" class="sources"></span></div>
+      <button id="reset-view">Reset view</button>
+    </aside>
+
+    <aside id="landcover" class="card">
+      <div id="legend-title" class="label">Land cover</div>
+      <div id="legend"></div>
+    </aside>
+  </div>
 
   <footer id="timeline">
     <div class="track-row">
@@ -66,9 +63,8 @@
         <option value="3600">3600×</option>
       </select>
     </div>
-    <div class="labels">
+    <div class="labels num">
       <span>00:00</span>
-      <span id="footer-info"></span>
       <span id="end-time"></span>
     </div>
   </footer>

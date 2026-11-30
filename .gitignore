@@ -71,10 +71,21 @@ Testing/
 outputs/*
 !outputs/.gitkeep
 !outputs/demo/
-!outputs/examples/
-mock_outputs/*
-!mock_outputs/.gitkeep
-!mock_outputs/examples/
+!outputs/serial/
+!outputs/parallel/
+!outputs/mocks/
+!outputs/serial_ensemble/
+!outputs/parallel_ensemble/
+outputs/serial/*
+outputs/parallel/*
+outputs/mocks/*
+outputs/serial_ensemble/*
+outputs/parallel_ensemble/*
+!outputs/serial/examples/
+!outputs/parallel/examples/
+!outputs/mocks/examples/
+!outputs/serial_ensemble/examples/
+!outputs/parallel_ensemble/examples/
 
 # Project specific
 agents/

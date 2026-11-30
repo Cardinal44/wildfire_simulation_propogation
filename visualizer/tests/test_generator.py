@@ -61,7 +61,17 @@ def test_wind_follows_requested_direction():
 def test_cli_writes_scenario_and_mock_run(tmp_path):
     main(["--name", "demo", "--rows", "50", "--cols", "50", "--root", str(tmp_path)])
     terrain, settings = common.load_scenario(tmp_path / "inputs" / "demo")
-    ignition = common.load_run(tmp_path / "mock_outputs" / "demo")
+    ignition = common.load_run(tmp_path / "outputs" / "mocks" / "demo")
     assert ignition["ignition_time_s"].shape == terrain["terrain_type"].shape
     r, c = settings["ignition_points"][0]
     assert ignition["ignition_time_s"][r, c] == 0
+
+
+@pytest.mark.parametrize("size", [32, 128, 512])
+def test_slopes_stay_realistic(size):
+    for seed in range(5):
+        terrain = make_terrain(size, size, seed)
+        gy, gx = np.gradient(terrain["elevation_m"], terrain["cell_size_m"])
+        slope_pct = np.hypot(gx, gy) * 100
+        assert slope_pct.max() < 100
+        assert slope_pct.mean() < 30

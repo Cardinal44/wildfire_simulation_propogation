@@ -1,51 +1,95 @@
 import argparse
+import gzip
 import json
-import math
+import struct
 
 import numpy as np
-from flask import Flask, abort, jsonify
+from flask import Flask, Response, abort, jsonify, request
 
 from . import common
 from .generator import REPO_ROOT
 
-OUTPUT_DIRS = ("outputs", "mock_outputs")
+SOURCES = ("serial", "parallel", "mocks", "serial_ensemble", "parallel_ensemble")
+FLOAT_ARRAYS = (
+    "elevation_m",
+    "wind_speed_kmh",
+    "wind_from_deg",
+    "ignition_time_s",
+    "burn_duration_s",
+    "burn_probability",
+)
+BYTE_ARRAYS = ("terrain_type", "water_mask")
 
 
-def find_runs(root):
-    runs = []
+def run_folder(root, source, name):
+    return root / "outputs" / source / name
+
+
+def find_scenarios(root):
+    scenarios = []
     for terrain in sorted((root / "inputs").rglob("terrain_type.csv")):
         name = terrain.parent.relative_to(root / "inputs").as_posix()
-        for output_dir in OUTPUT_DIRS:
-            if (root / output_dir / name / "ignition_time_s.csv").exists():
-                runs.append(f"{output_dir}/{name}")
-    return runs
+        sources = [
+            s for s in SOURCES if (run_folder(root, s, name) / "ignition_time_s.csv").exists()
+        ]
+        scenarios.append({"name": name, "sources": sources})
+    return scenarios
 
 
-def to_list(arr):
-    values = np.asarray(arr, dtype=float).ravel().round(3).tolist()
-    return [None if math.isnan(v) else v for v in values]
+def pack(header, arrays):
+    """JSON header, then the arrays as raw little-endian bytes (float32 first, then uint8)."""
+    layout, chunks, offset = [], [], 0
+    for names, dtype in ((FLOAT_ARRAYS, "<f4"), (BYTE_ARRAYS, "u1")):
+        for name in names:
+            if name in arrays:
+                data = np.ascontiguousarray(arrays[name], dtype=dtype).tobytes()
+                layout.append({"name": name, "dtype": np.dtype(dtype).name, "offset": offset})
+                chunks.append(data)
+                offset += len(data)
+    text = json.dumps(header | {"arrays": layout}).encode()
+    text += b" " * (-len(text) % 4)
+    return struct.pack("<I", len(text)) + text + b"".join(chunks)
 
 
-def load_for_browser(root, run_id):
-    output_dir, name = run_id.split("/", 1)
+def unpack(blob):
+    (size,) = struct.unpack_from("<I", blob)
+    header = json.loads(blob[4 : 4 + size])
+    n = header["rows"] * header["cols"]
+    start = 4 + size
+    arrays = {
+        a["name"]: np.frombuffer(blob, a["dtype"], n, start + a["offset"]) for a in header["arrays"]
+    }
+    return header, arrays
+
+
+def load_for_browser(root, name, source):
     terrain, settings = common.load_scenario(root / "inputs" / name)
-    ignition = common.load_run(root / output_dir / name)
-    metadata_path = root / output_dir / name / "metadata.json"
-    metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
+    folder = run_folder(root, source, name)
+    has_run = (folder / "ignition_time_s.csv").exists()
+    if has_run:
+        ignition = common.load_run(folder)
+    else:
+        ignition = {"ignition_time_s": np.full(terrain["terrain_type"].shape, common.NEVER_IGNITED)}
 
+    table = common.load_terrain_table()
+    arrays = terrain | ignition
+    arrays["burn_duration_s"] = common.burn_durations(terrain["terrain_type"], settings, table)
+    metadata_path = folder / "metadata.json"
+    metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}
     rows, cols = terrain["terrain_type"].shape
-    arrays = {k: v for k, v in terrain.items() if k != "cell_size_m"} | ignition
-    return {
-        "run": run_id,
-        "model": metadata.get("model", "unknown"),
+    header = {
+        "scenario": name,
+        "source": source,
+        "has_run": has_run,
+        "model": metadata.get("model"),
         "rows": rows,
         "cols": cols,
         "cell_size_m": terrain["cell_size_m"],
         "ignition_points": settings["ignition_points"],
         "never_ignited": common.NEVER_IGNITED,
-        "terrain_types": common.load_terrain_table(),
-        "arrays": {k: to_list(v) for k, v in arrays.items()},
+        "terrain_types": table,
     }
+    return pack(header, arrays)
 
 
 def create_app(root=REPO_ROOT):
@@ -55,15 +99,20 @@ def create_app(root=REPO_ROOT):
     def index():
         return app.send_static_file("index.html")
 
-    @app.get("/api/runs")
-    def runs():
-        return jsonify(find_runs(root))
+    @app.get("/api/scenarios")
+    def scenarios():
+        return jsonify({"sources": SOURCES, "scenarios": find_scenarios(root)})
 
-    @app.get("/api/runs/<path:run_id>")
-    def run(run_id):
-        if run_id not in find_runs(root):
+    @app.get("/api/scenarios/<source>/<path:name>")
+    def scenario(source, name):
+        if source not in SOURCES or name not in [s["name"] for s in find_scenarios(root)]:
             abort(404)
-        return jsonify(load_for_browser(root, run_id))
+        body = load_for_browser(root, name, source)
+        response = Response(body, mimetype="application/octet-stream")
+        if "gzip" in request.headers.get("Accept-Encoding", ""):
+            response.set_data(gzip.compress(body, compresslevel=1))
+            response.headers["Content-Encoding"] = "gzip"
+        return response
 
     return app
 

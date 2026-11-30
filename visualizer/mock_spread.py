@@ -12,7 +12,6 @@ from . import common
 NEIGHBORS = [(-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1)]
 WIND_EFFECT = 0.04
 SLOPE_EFFECT = 0.03
-HEAT_CONTENT_KJ_KG = 18000
 
 
 def neighbor_rates(terrain, base_rate, dr, dc):
@@ -33,7 +32,7 @@ def run_mock_spread(terrain, settings, table=None):
     table = table or common.load_terrain_table()
     terrain_type = terrain["terrain_type"]
     rows, cols = terrain_type.shape
-    base_rate = common.per_terrain(terrain_type, table, "spread_rate_m_min")
+    base_rate = common.per_terrain(terrain_type, table, "mock_rate_m_min")
 
     rates = [neighbor_rates(terrain, base_rate, dr, dc) for dr, dc in NEIGHBORS]
     with np.errstate(divide="ignore"):
@@ -41,14 +40,11 @@ def run_mock_spread(terrain, settings, table=None):
             (terrain["cell_size_m"] * np.hypot(dr, dc) * 60 / rate).tolist()
             for (dr, dc), rate in zip(NEIGHBORS, rates, strict=True)
         ]
-    rates = [rate.tolist() for rate in rates]
 
     time = np.full((rows, cols), np.inf)
-    rate_in = np.full((rows, cols), np.nan)
     heap = []
     for r, c in settings["ignition_points"]:
         time[r, c] = 0.0
-        rate_in[r, c] = base_rate[r, c]
         heap.append((0.0, r, c))
 
     max_time = settings["max_duration_s"]
@@ -62,17 +58,9 @@ def run_mock_spread(terrain, settings, table=None):
                 arrival = t + travel_s[k][r][c]
                 if arrival <= max_time and arrival < time[rr, cc]:
                     time[rr, cc] = arrival
-                    rate_in[rr, cc] = rates[k][r][c]
                     heapq.heappush(heap, (arrival, rr, cc))
 
-    ignited = np.isfinite(time)
-    fuel_load = common.per_terrain(terrain_type, table, "fuel_load_kg_m2")
-    return {
-        "ignition_time_s": np.where(ignited, time, common.NEVER_IGNITED),
-        "burn_duration_s": common.per_terrain(terrain_type, table, "burn_duration_s"),
-        "spread_rate_m_min": rate_in,
-        "intensity_kw_m": HEAT_CONTENT_KJ_KG * fuel_load * rate_in / 60,
-    }
+    return {"ignition_time_s": np.where(np.isfinite(time), time, common.NEVER_IGNITED)}
 
 
 def run(scenario_folder, run_folder):
@@ -97,7 +85,7 @@ def run(scenario_folder, run_folder):
 def main():
     parser = argparse.ArgumentParser(description="Run the MOCK fire spread (not PROPAGATOR).")
     parser.add_argument("scenario", help="scenario folder, e.g. inputs/demo")
-    parser.add_argument("output", help="run folder to write, e.g. mock_outputs/demo")
+    parser.add_argument("output", help="run folder to write, e.g. outputs/mocks/demo")
     args = parser.parse_args()
     ignition = run(args.scenario, args.output)
     burned = int(np.sum(ignition["ignition_time_s"] != common.NEVER_IGNITED))
