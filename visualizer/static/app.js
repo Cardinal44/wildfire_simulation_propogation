@@ -85,7 +85,7 @@ function updateFire(seconds) {
 
 async function loadRun(startTime = 0) {
   const load = ++state.loads;
-  const data = await fetchRun(folderFor(checked("source")), currentScenario().name);
+  const data = await fetchRun(folderFor(checked("source")), currentScenario());
   if (load !== state.loads) return;
 
   if (state.run) {
